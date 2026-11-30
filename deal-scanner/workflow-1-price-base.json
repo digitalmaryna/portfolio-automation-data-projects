@@ -1,0 +1,430 @@
+{
+  "name": "Deal scanner · price base",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// List of laptop models: one item per model.\n// must    = words that MUST be in the listing title\n// exclude = words of other models (if any is in the title, the listing is dropped)\n\nconst models = [\n  {\n    model: 'MacBook Air M1',\n    query: 'macbook air m1',\n    must: ['air', 'm1'],\n    exclude: ['m2', 'm3', 'm4', 'pro'],\n  },\n  {\n    model: 'MacBook Air M2',\n    query: 'macbook air m2',\n    must: ['air', 'm2'],\n    exclude: ['m1', 'm3', 'm4', 'pro', '15'],\n  },\n  {\n    model: 'MacBook Pro 13 M1',\n    query: 'macbook pro m1',\n    must: ['pro', 'm1'],\n    exclude: ['m1 pro', 'm1 max', '14', '16', 'm2', 'm3', 'air'],\n  },\n  {\n    model: 'Lenovo ThinkPad T480',\n    query: 'thinkpad t480',\n    must: ['t480'],\n    exclude: ['t480s', 't490', 't470'],\n  },\n  {\n    model: 'Lenovo Legion 5',\n    query: 'lenovo legion 5',\n    must: ['legion 5'],\n    exclude: ['pro', 'slim', 'legion 7', 'go'],\n  },\n];\n\nreturn models.map((m) => ({\n  json: {\n    ...m,\n    // OLX search address: words joined with hyphens\n    // 'macbook air m1' → https://www.olx.ua/uk/list/q-macbook-air-m1/\n    search_url: `https://www.olx.ua/uk/list/q-${m.query.trim().split(/\\s+/).join('-')}/`,\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -48
+      ],
+      "id": "40c47ce2-48ec-4011-9b54-8f1a50bad358",
+      "name": "Laptop models"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        192,
+        -32
+      ],
+      "id": "f09400a0-622a-4c65-bef5-1027dc67bc06",
+      "name": "Loop over models"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/automation-lab~olx-ukraine-classifieds-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"startUrls\": [{ \"url\": \"{{ $json.search_url }}\" }],\n  \"maxResults\": 100,\n  \"language\": \"uk\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 300000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        16
+      ],
+      "id": "9277f01b-1829-4c90-9b52-5d6bc9923074",
+      "name": "Apify: OLX listings",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NdKoxKRRamGyPYbb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "03ddc8f1-8585-4311-9e84-14bf03ce47e4",
+              "name": "model",
+              "value": "={{ $('Loop over models').first().json.model }}",
+              "type": "string"
+            },
+            {
+              "id": "c94d9978-d255-4fcf-b78d-7bf87e65df35",
+              "name": "rows",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "bffd182d-a8b8-4a06-8ce4-f4227032a88d",
+              "name": "skipped_reason",
+              "value": "={{ $json.error?.message || 'Apify request failed' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        384
+      ],
+      "id": "60595854-5ac4-4905-9e07-9116994616dc",
+      "name": "Skip model"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// Node \"Clean listings\": cleans the OLX listings of ONE model.\n// Always returns exactly ONE item: { model, rows: [...], count, received, dropped }\n\n// ---------- Settings ----------\nconst USD_RATE = 41.5;   // 1 USD = 41.5 UAH\n\n// Stop words: if any is in title + description, the listing is dropped.\n// Word stems, so they also catch other word forms (розбитий, розбита, тріщина, тріщини...)\nconst STOP_WORDS = [\n  'запчастин', 'запчасти', 'не працює', 'не працюють', 'не вмикається', 'не включається',\n  'не работает', 'розбит', 'разбит', 'тріщин', 'трещин', 'icloud', 'заблок', 'копія', 'копия',\n  'під ремонт', 'на ремонт', 'под ремонт', 'обмін', 'обмен', 'куплю', 'чохол', 'чехол', 'mdm',\n];\n\n// ---------- Current model (from the loop) ----------\nconst m = $('Loop over models').first().json;\nconst must = (m.must || []).map((w) => String(w).toLowerCase());\nconst exclude = (m.exclude || []).map((w) => String(w).toLowerCase());\n\n// Find a word or phrase as a SEPARATE word: \"5\" must not match \"15IKB\" or \"512\"\nconst escape = (s) => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst hasWord = (text, word) =>\n  new RegExp(`(^|[^a-z0-9а-яіїєґё])${escape(word)}($|[^a-z0-9а-яіїєґё])`, 'i').test(text);\n\n// ---------- Listings from Apify ----------\nlet listings = $input.first().json.body;\nif (typeof listings === 'string') {\n  try { listings = JSON.parse(listings); } catch (e) { listings = []; }\n}\nif (!Array.isArray(listings)) listings = [];\n\nconst dropped = { model: 0, stop_words: 0, new_item: 0, no_price: 0, duplicate: 0 };\nconst seen = new Set();\nconst seenAt = new Date().toISOString();\nconst rows = [];\n\nfor (const l of listings) {\n  const title = String(l.title || '').trim();\n  const titleLc = title.toLowerCase();\n  const text = (title + ' ' + (l.description || '')).toLowerCase();\n\n  // 1. Right model: all \"must\" words are in the title, no \"exclude\" word\n  if (!must.every((w) => hasWord(titleLc, w)) || exclude.some((w) => hasWord(titleLc, w))) {\n    dropped.model++; continue;\n  }\n\n  // 2. Stop words in title + description\n  if (STOP_WORDS.some((w) => text.includes(w))) { dropped.stop_words++; continue; }\n\n  // 3. Condition \"New\"\n  if (/нов|^new$/i.test(String(l.condition || '').trim())) { dropped.new_item++; continue; }\n\n  // 4. Price: missing or 0 → drop; USD → UAH\n  let price = Number(l.price);\n  if (!price || price <= 0) { dropped.no_price++; continue; }\n  if (/usd|\\$/i.test(String(l.currency || ''))) price = price * USD_RATE;\n  price = Math.round(price);\n\n  // 5. The same listing only once\n  const id = String(l.listingId || l.listingUrl || '');\n  if (!id || seen.has(id)) { dropped.duplicate++; continue; }\n  seen.add(id);\n\n  rows.push({\n    model: m.model,\n    listing_id: id,\n    title: title.slice(0, 200),\n    price,\n    city: l.locationCity || '',\n    url: l.listingUrl || '',\n    seen_at: seenAt,\n  });\n}\n\nreturn [{\n  json: {\n    model: m.model,\n    rows,                        // rows for the table (can be empty)\n    count: rows.length,          // how many listings passed\n    received: listings.length,   // how many came from Apify\n    dropped,                     // why the others were dropped\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        48
+      ],
+      "id": "83663874-043c-47d7-b971-fd41417b5fa4",
+      "name": "Clean listings"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        384
+      ],
+      "id": "2a7d6817-c4e8-4792-83d8-f65bcbff16cf",
+      "name": "Pause 1 s",
+      "webhookId": "9ad749ae-20c0-4171-b39c-2043cb2468ab"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        -48
+      ],
+      "id": "5c2363cf-bf3e-4384-9811-e1fabffd1cbf",
+      "name": "Manual trigger"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "laptop_market",
+        "columns": {
+          "column": [
+            {
+              "name": "model"
+            },
+            {
+              "name": "listing_id"
+            },
+            {
+              "name": "title"
+            },
+            {
+              "name": "price",
+              "type": "number"
+            },
+            {
+              "name": "city"
+            },
+            {
+              "name": "url"
+            },
+            {
+              "name": "seen_at"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -240,
+        -48
+      ],
+      "id": "12e9207c-4d88-422f-ac5a-fe1527928dab",
+      "name": "Create table"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "HTx8CxiN7idGaHiK",
+          "mode": "list",
+          "cachedResultName": "laptop_market",
+          "cachedResultUrl": "/projects/e9Ljn8ig0dsmUdiX/datatables/HTx8CxiN7idGaHiK"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "listing_id": "={{ $json.listing_id }}",
+            "model": "={{ $json.model }}",
+            "title": "={{ $json.title }}",
+            "price": "={{ $json.price }}",
+            "city": "={{ $json.city }}",
+            "url": "={{ $json.url }}",
+            "seen_at": "={{ $json.seen_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "listing_id",
+              "displayName": "listing_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "seen_at",
+              "displayName": "seen_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        -96
+      ],
+      "id": "9a9dc9ad-bc7f-4261-a74b-8713c60474ad",
+      "name": "Save to database"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        -192
+      ],
+      "id": "99cb039e-3a2f-4c83-bb14-c7df1e19b2fd",
+      "name": "Split Out"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Laptop models": {
+      "main": [
+        [
+          {
+            "node": "Loop over models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over models": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apify: OLX listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: OLX listings": {
+      "main": [
+        [
+          {
+            "node": "Clean listings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean listings": {
+      "main": [
+        [
+          {
+            "node": "Pause 1 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip model": {
+      "main": [
+        [
+          {
+            "node": "Pause 1 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause 1 s": {
+      "main": [
+        [
+          {
+            "node": "Loop over models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual trigger": {
+      "main": [
+        [
+          {
+            "node": "Create table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create table": {
+      "main": [
+        [
+          {
+            "node": "Laptop models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Save to database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "79b259fb-b194-4ac3-b568-5ea86f856282",
+  "meta": {
+    "instanceId": "a4c403c12d2d984cfc4c53f3508274d3cdc2f7c0ddbad655c0b11e20317f0ca8"
+  },
+  "nodeGroups": [],
+  "id": "Rj65M67M8qMnIWVq",
+  "tags": []
+}

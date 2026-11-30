@@ -1,0 +1,742 @@
+{
+  "name": "Scanner: profitable lots",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fb314965-8aa9-4d89-8909-8b296f0f59c6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "HTx8CxiN7idGaHiK",
+          "mode": "list",
+          "cachedResultName": "laptop_market",
+          "cachedResultUrl": "/projects/e9Ljn8ig0dsmUdiX/datatables/HTx8CxiN7idGaHiK"
+        },
+        "filters": {
+          "conditions": []
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e76d0dfa-f845-4798-87a8-dd8176cf76ba",
+      "name": "Database: all lots",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// Node \"Database statistics\": for each model, the median and the price \"corridor\" (p25 and p75).\n// The same listing saved several times is counted only once (the latest record is kept).\n// Returns ONE item: { total_rows, stats: [ { model, count, median, p25, p75, spread_pct } ] }\n\nconst rows = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.model && Number(r.price) > 0);          // skip empty rows and rows without a price\n\n// One record per listing: a later record with the same listing_id replaces the earlier one\nconst latest = {};\nfor (const r of rows) latest[r.listing_id || r.url] = r;\n\n// Prices grouped by model\nconst byModel = {};\nfor (const r of Object.values(latest)) {\n  (byModel[r.model] = byModel[r.model] || []).push(Number(r.price));\n}\n\n// Percentile: q = 0.5 is the median, 0.25 the lower quarter, 0.75 the upper quarter\nfunction pct(nums, q) {\n  const s = [...nums].sort((a, b) => a - b);               // a COPY, sorted as numbers\n  const pos = (s.length - 1) * q;\n  const lo = Math.floor(pos);\n  const hi = Math.ceil(pos);\n  return Math.round(s[lo] + (s[hi] - s[lo]) * (pos - lo));\n}\n\nconst stats = Object.entries(byModel).map(([model, prices]) => {\n  const median = pct(prices, 0.5);\n  const p25 = pct(prices, 0.25);\n  const p75 = pct(prices, 0.75);\n  return {\n    model,\n    count: prices.length,                                   // how many listings\n    median,\n    p25,                                                    // 25% of listings are cheaper\n    p75,                                                    // 75% of listings are cheaper\n    spread_pct: Math.round(((p75 - p25) / median) * 100),   // price spread, %\n  };\n});\n\nreturn [{ json: { total_rows: Object.keys(latest).length, stats } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "57117cf2-9b90-401f-a939-80490c5b2c60",
+      "name": "Database statistics"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an analyst for reselling used laptops on OLX (Ukraine). Below are price statistics from our database of recent listings, per model: count (how many listings), median, p25 (25% of listings are cheaper), p75 (75% of listings are cheaper), spread_pct (price spread, %).\n\nFor EACH model, choose the parameters of the resale formula:\n- resale_price: a realistic price in UAH at which the laptop can be sold within 1–2 weeks. Between p25 and median. The bigger the spread or the less data, the closer to p25.\n- quick_sale_discount_pct: discount for a quick sale, from 0 to 15. Bigger spread, bigger discount.\n- min_margin_pct: minimum margin of a deal, from 8 to 30. Little data (count below 10) or a big spread: a higher threshold, because the risk is higher.\n- too_cheap_ratio: from 0.4 to 0.7. A listing cheaper than this share of the price is suspicious (a scammer or a hidden defect).\n- comment: one short sentence in English explaining why.\n\nReturn the model names exactly as in the statistics.\n\nStatistics:\n{{ JSON.stringify($json.stats) }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        0
+      ],
+      "id": "66089976-eb4e-48df-9172-afc44bbb4e51",
+      "name": "AI: calibration",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-6-luna",
+          "mode": "list",
+          "cachedResultName": "gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        208
+      ],
+      "id": "6033d766-7b68-4f17-9c82-a87a733365e7",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "hodYMBF14HrDEznN",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"models\": [\n    {\n      \"model\": \"MacBook Air M1\",\n      \"resale_price\": 17500,\n      \"quick_sale_discount_pct\": 5,\n      \"min_margin_pct\": 12,\n      \"too_cheap_ratio\": 0.55,\n      \"comment\": \"Enough data, moderate spread\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        208
+      ],
+      "id": "f545d522-18c9-4992-a7e3-2d21ace5483e",
+      "name": "AI response format"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// Node \"Parameters per model\": the formula parameters for each model = AI suggestion + safety limits.\n// The AI can be wrong, so every number is clamped to a safe range.\n// If the AI didn't answer or a model isn't in the database, the default values from \"Settings\" are used.\n// Returns ONE item: { params: { \"<model>\": { resale_price, quick_sale_discount_pct, min_margin_pct, too_cheap_ratio, ... } } }\n\nconst cfg = $('Settings').first().json;\nconst stats = $('Database statistics').first().json.stats || [];\nlet ai = [];\ntry { ai = $input.first().json.output?.models || []; } catch (e) { ai = []; }\n\n// Keep x between lo and hi; if x isn't a number, use def\nconst clamp = (x, lo, hi, def) =>\n  (Number.isFinite(Number(x)) && x !== null && x !== '' ? Math.min(hi, Math.max(lo, Number(x))) : def);\n\nconst params = {};\nfor (const s of stats) {\n  const a = ai.find((x) => x.model === s.model) || {};\n  params[s.model] = {\n    db_count: s.count,\n    db_median: s.median,\n    // resale price: suggested by the AI, but between p25 and the database median. Never above the market.\n    resale_price: Math.round(clamp(a.resale_price, s.p25, s.median, s.median)),\n    quick_sale_discount_pct: clamp(a.quick_sale_discount_pct, 0, 15, cfg.quick_sale_discount_pct),\n    min_margin_pct: clamp(a.min_margin_pct, 8, 30, cfg.min_margin_pct),\n    too_cheap_ratio: clamp(a.too_cheap_ratio, 0.4, 0.7, cfg.too_cheap_ratio),\n    comment: a.comment || (ai.length ? 'AI gave no parameters for this model' : 'AI unavailable, default parameters'),\n    by_ai: !!a.model,\n  };\n}\n\nreturn [{ json: { params } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        0
+      ],
+      "id": "3627c8ca-7602-492a-9ce1-a11701d56089",
+      "name": "Parameters per model"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4a5be3e-6ed7-47ee-890d-d78f1907110f",
+              "name": "telegram_chat_id",
+              "value": "YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "6716c1d4-b5f6-4c8a-9387-7a05c9a442fd",
+              "name": "fee_pct",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "701c2612-78cb-43fb-b6c6-b17ecd167deb",
+              "name": "prep_cost",
+              "value": 300,
+              "type": "number"
+            },
+            {
+              "id": "bcda9382-76a8-4896-bc9b-e77ddd2c5902",
+              "name": "delivery_cost",
+              "value": "0",
+              "type": "number"
+            },
+            {
+              "id": "12163b44-4280-4c5a-b142-e1b18e2d64d9",
+              "name": "min_profit",
+              "value": 1500,
+              "type": "number"
+            },
+            {
+              "id": "14b681b3-88f7-419c-a27c-c40b6ddfbaeb",
+              "name": "quick_sale_discount_pct",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "d4dc44bf-8679-409a-98c4-6032bf9755ab",
+              "name": "min_margin_pct",
+              "value": 12,
+              "type": "number"
+            },
+            {
+              "id": "3760611f-3ddc-44bc-a566-9f48a4ee0411",
+              "name": "too_cheap_ratio",
+              "value": 0.55,
+              "type": "number"
+            },
+            {
+              "id": "18acba74-07ea-4f67-b918-e5f233124a18",
+              "name": "lots_per_model",
+              "value": "50",
+              "type": "number"
+            },
+            {
+              "id": "27d8908b-e44f-416b-a456-16866f943a69",
+              "name": "usd_rate",
+              "value": 41.5,
+              "type": "number"
+            },
+            {
+              "id": "836ea685-070d-445a-8121-31a0590ff2d9",
+              "name": "max_messages",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "ebfa784e-6365-49b7-b777-d17bc01b3808",
+              "name": "max_ai_checks\t",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "8dc07b28-ad28-4dbb-a00c-394cb17da9ee",
+              "name": "max_risk",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "1c2fff93-3d13-407b-a29b-cfa04099a2d0",
+              "name": "stop_words",
+              "value": "запчаст, не працює, не робоч, неробоч, не включ, не вмика, розбит, битий, тріщин, icloud, заблок, копія, реплік, на детал, під ремонт, обмін, куплю, викуп, чохол, чехол, зарядний пристрій, наклейк",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "30a5231c-09dd-4233-8aab-9b7144cb2740",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// List of laptop models: one item per model.\n// must    = words that MUST be in the listing title\n// exclude = words of other models (if any is in the title, the listing is dropped)\n\nconst models = [\n  {\n    model: 'MacBook Air M1',\n    query: 'macbook air m1',\n    must: ['air', 'm1'],\n    exclude: ['m2', 'm3', 'm4', 'pro'],\n  },\n  {\n    model: 'MacBook Air M2',\n    query: 'macbook air m2',\n    must: ['air', 'm2'],\n    exclude: ['m1', 'm3', 'm4', 'pro', '15'],\n  },\n  {\n    model: 'MacBook Pro 13 M1',\n    query: 'macbook pro m1',\n    must: ['pro', 'm1'],\n    exclude: ['m1 pro', 'm1 max', '14', '16', 'm2', 'm3', 'air'],\n  },\n  {\n    model: 'Lenovo ThinkPad T480',\n    query: 'thinkpad t480',\n    must: ['t480'],\n    exclude: ['t480s', 't490', 't470'],\n  },\n  {\n    model: 'Lenovo Legion 5',\n    query: 'lenovo legion 5',\n    must: ['legion 5'],\n    exclude: ['pro', 'slim', 'legion 7', 'go'],\n  },\n];\n\nreturn models.map((m) => ({\n  json: {\n    ...m,\n    // OLX search address: words joined with hyphens\n    // 'macbook air m1' → https://www.olx.ua/uk/list/q-macbook-air-m1/\n    search_url: `https://www.olx.ua/uk/list/q-${m.query.trim().split(/\\s+/).join('-')}/`,\n  },\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        256
+      ],
+      "id": "dbd6ea1c-5c0c-4517-8889-b6e0a099151a",
+      "name": "Laptop models"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/automation-lab~olx-ukraine-classifieds-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"startUrls\": [{ \"url\": \"{{ $json.search_url }}\" }],\n  \"maxResults\": {{ $('Settings').first().json.lots_per_model }},\n  \"language\": \"uk\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 300000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1712,
+        192
+      ],
+      "id": "80ce3a6c-2ba7-434c-96c4-6f02da5b8e6d",
+      "name": "Apify: fresh listings",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NdKoxKRRamGyPYbb",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// Node \"Demo listings\": made-up listings in the same format Apify returns.\n// Used as a fallback when there's no Apify token or the request failed.\n// Prices are approximate, the listings are invented, and traps are mixed in, like in real life.\n\nconst m = $('Loop over models').first().json;\nconst BASE = {\n  'MacBook Air M1': 19000, 'MacBook Air M2': 28000, 'MacBook Pro 13 M1': 21000,\n  'Lenovo ThinkPad T480': 8500, 'Lenovo Legion 5': 27000,\n};\nconst base = BASE[m.model] || 15000;\n\n// Simple \"random\" numbers that are the same on every run (so tests are repeatable)\nlet seed = [...m.model].reduce((a, c) => a + c.charCodeAt(0), 0);\nconst rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;\nconst cities = ['Київ', 'Львів', 'Дніпро', 'Одеса', 'Харків', 'Вінниця'];\nconst r100 = (x) => Math.round(x / 100) * 100;\n\nconst lot = (i, title, price, o = {}) => ({\n  listingId: String(990000000 + base + i),\n  title,\n  description: o.desc || 'Стан хороший, усе працює. Батарея тримає. Є зарядка.',\n  price,\n  currency: o.cur || 'UAH',\n  negotiable: i % 3 === 0,\n  condition: o.cond || 'Вживане',\n  listingUrl: `https://www.olx.ua/d/uk/obyavlenie/demo-${m.query.replace(/ /g, '-')}-${i}.html`,\n  locationCity: cities[i % cities.length],\n});\n\nconst body = [];\nlet i = 0;\n// 20 ordinary listings around the market price\nfor (; i < 20; i++) {\n  const extra = ['', '8/256', 'у гарному стані', 'з коробкою', 'терміново'][i % 5];\n  body.push(lot(i, `${m.model} ${extra}`.trim(), r100(base * (0.9 + rnd() * 0.3))));\n}\n// Real good deals\nbody.push(lot(i++, `${m.model} продаю, переїзд`, r100(base * 0.72)));\nbody.push(lot(i++, `${m.model} 8/256`, r100(base * 0.77), { desc: 'Невеликі потертості на корпусі, працює ідеально.' }));\n// Traps\nbody.push(lot(i++, `${m.model} на запчастини`, r100(base * 0.35), { desc: 'Не включається.' }));\nbody.push(lot(i++, `${m.model} iCloud lock`, r100(base * 0.45), { desc: 'Заблокований.' }));\nbody.push(lot(i++, `${m.model} терміново, ціна до вечора`, r100(base * 0.4), { desc: 'Передоплата 100%.' }));\nbody.push(lot(i++, `Чохол для ${m.model}`, 450));\nbody.push(lot(i++, `${m.model} новий, запечатаний`, r100(base * 1.45), { cond: 'Нове' }));\nbody.push(lot(i++, `${m.model} ціна в доларах`, Math.round((base * 0.95) / 41.5), { cur: 'USD' }));\n\nreturn [{ json: { body, demo: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        480
+      ],
+      "id": "e03b5c05-d1a8-473c-8bd0-7a5090467b2a",
+      "name": "Demo listings"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1520,
+        -144
+      ],
+      "id": "a161d813-8399-466d-8e07-ce35a88129f0",
+      "name": "Loop over models"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items · JavaScript\n// Node \"Prices and profit\": ONE loop round = fresh OLX listings for ONE model → clean lots → profit of each lot.\n// The resale price and thresholds come from the database + AI (\"Parameters per model\"), not from the current lots.\n// IMPORTANT: always return exactly 1 item (a summary for the model), even if there are 0 deals.\n// If this node returns 0 items, the loop stops and the other models are never checked.\n\nconst cfg = $('Settings').first().json;\nconst m = $('Loop over models').first().json;\nconst p = $('Parameters per model').first().json.params[m.model];   // parameters from database + AI (may be missing)\nconst resp = $input.first().json;\nconst listings = Array.isArray(resp.body) ? resp.body : [];\nconst source = resp.demo ? 'demo data' : 'OLX via Apify';\n\nif (!listings.length) {\n  const why = resp.error ? 'Apify did not respond: ' + (resp.error.message || resp.error) : 'no listings found';\n  return [{ json: { model: m.model, source, ok: false, reason: why, deals: [] } }];\n}\n\n// A word must be a SEPARATE word, not part of another one ('5' must not match '15IKB' or '512').\nconst esc = (w) => w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst has = (title, w) => new RegExp('(^|[^a-zа-яіїєґ0-9])' + esc(w) + '([^a-zа-яіїєґ0-9]|$)', 'i').test(title);\nconst stop = String(cfg.stop_words).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);\n\nconst lots = [];\nfor (const it of listings) {\n  const title = String(it.title || '').toLowerCase();\n  const text = title + ' ' + String(it.description || '').toLowerCase();\n  // 1. Is it our model?\n  if (!m.must.every((w) => has(title, w)) || m.exclude.some((w) => has(title, w))) continue;\n  // 2. Stop words: spare parts, not working, iCloud, case...\n  if (stop.some((w) => text.includes(w))) continue;\n  // 3. Used items only\n  if (/нов|new/i.test(String(it.condition || ''))) continue;\n  // 4. Price: convert dollars to hryvnias\n  if (!(it.price > 0)) continue;\n  const price = it.currency === 'USD' ? Math.round(it.price * cfg.usd_rate) : it.price;\n  lots.push({\n    id: it.listingId, title: it.title, price, url: it.listingUrl, city: it.locationCity || '',\n    negotiable: !!it.negotiable,\n    description: String(it.description || '').slice(0, 1500),   // the AI needs the description to check for defects (bonus)\n  });\n}\n\n// Median: sort the prices and take the middle one. Half of the lots are cheaper, half are more expensive.\nfunction median(nums) {\n  // TODO 1: sort a COPY of the array in ascending order and return the middle element.\n  // If there is an even number of elements, return the average of the two middle ones.\n  const s = [...nums].sort((a, b) => a - b);   // a copy, sorted from cheap to expensive\n  const mid = Math.floor(s.length / 2);        // position of the middle\n  if (s.length % 2 === 1) return s[mid];       // odd count: the middle element\n  return (s[mid - 1] + s[mid]) / 2;            // even count: average of the two middle ones\n}\n\nif (!lots.length) return [{ json: { model: m.model, source, ok: false, reason: 'no clean lots', deals: [] } }];\nconst now_median = median(lots.map((l) => l.price));   // the median NOW, for comparison\n\n// ===== PROFIT FORMULA =====\n// Market price  = resale price from the database (AI). If there's no database: median of the current lots.\n// Sale price    = market price minus the quick-sale discount (the AI chooses the discount)\n// Costs         = fee on the sale price + preparation + delivery\n// Profit        = sale price − purchase price − costs\n// Margin, %     = profit / sale price × 100 (the AI chooses the threshold)\nconst market = p ? p.resale_price : now_median;\nconst discount = p ? p.quick_sale_discount_pct : cfg.quick_sale_discount_pct;\nconst minMargin = p ? p.min_margin_pct : cfg.min_margin_pct;\nconst cheapRatio = p ? p.too_cheap_ratio : cfg.too_cheap_ratio;\n\nconst sell = market * (1 - discount / 100);   // TODO 2: market price minus the discount, %\nconst costs = sell * cfg.fee_pct / 100 + cfg.prep_cost + cfg.delivery_cost;   // TODO 3: fee + preparation + delivery\n\nconst deals = [];\nfor (const l of lots) {\n  const profit = Math.round(sell - l.price - costs);           // TODO 4: sale − purchase − costs\n  const margin = Math.round(profit / sell * 100 * 10) / 10;    // TODO 5: profit as % of the sale price\n  const roi = Math.round(profit / l.price * 100 * 10) / 10;    // TODO 6: profit as % of the purchase price\n  if (l.price < market * cheapRatio) continue;          // suspiciously cheap → skip\n  if (profit >= cfg.min_profit && margin >= minMargin) {    // TODO 7: enough profit AND enough margin\n    deals.push({\n      ...l, model: m.model, source, market: Math.round(market), now_median: Math.round(now_median),\n      sell_price: Math.round(sell), profit, margin, roi, min_margin: minMargin,\n      ai_comment: p ? p.comment : 'no database, calculated from the current median',\n    });\n  }\n}\n\nreturn [{\n  json: {\n    model: m.model, source, ok: true, clean: lots.length,\n    market: Math.round(market), now_median: Math.round(now_median), params: p || null, deals,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        96
+      ],
+      "id": "ec5704a5-297c-4af5-b806-e65a6d460cf7",
+      "name": "Prices and profit"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2192,
+        544
+      ],
+      "id": "063575b6-e7d5-4fb2-b5ab-0c0fc866dccf",
+      "name": "Pause 1 s",
+      "webhookId": "c056dddc-9178-4428-860e-e8a7f19e6051"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "profit",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1936,
+        -160
+      ],
+      "id": "746a6609-65eb-4cfc-93d9-f52574d675e0",
+      "name": "By profit"
+    },
+    {
+      "parameters": {
+        "maxItems": "={{ $('Settings').item.json['max_ai_checks\t'] }}"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        -160
+      ],
+      "id": "8430d5d2-bebe-45fa-bf1f-23d50784f78f",
+      "name": "Top deals"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "21baf3cf-6093-4ad1-ae78-a06fefa2648d",
+              "name": "text",
+              "value": "={{ $json.model }}: {{ $json.title }} Price: {{ $json.price }} UAH | market: {{ $json.market }} UAH Profit: {{ $json.profit }} UAH | margin {{ $json.margin }}% {{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2816,
+        -160
+      ],
+      "id": "54b1090b-feca-408b-8cf8-6c99364e9c2d",
+      "name": "Message text"
+    },
+    {
+      "parameters": {
+        "chatId": "=YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3040,
+        -160
+      ],
+      "id": "8d318943-3bc1-4ed3-a257-644d38f34654",
+      "name": "Send deal",
+      "webhookId": "06a2b833-0f53-485c-ac0b-4c57b205c7ef",
+      "credentials": {
+        "telegramApi": {
+          "id": "wx8w6OTaeKVmfjNf",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 12
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -32,
+        224
+      ],
+      "id": "a5528420-e226-471a-864f-2b329d23c7a9",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "deals",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1712,
+        -160
+      ],
+      "id": "5499350d-42c7-4fa2-97b4-0535cbead411",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "laptop_market"
+        },
+        "prompt": "={{ $json.model }} {{ $json.title }}. {{ ($json.description || '').slice(0, 300) }}",
+        "topK": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        2384,
+        -160
+      ],
+      "id": "283a7c27-9db7-423f-a5ce-990d26791a59",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2384,
+        48
+      ],
+      "id": "89f12e84-a127-4896-a7f6-339a6da30f66",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "hodYMBF14HrDEznN",
+          "name": "OpenAI account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Database: all lots": {
+      "main": [
+        [
+          {
+            "node": "Database statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Database statistics": {
+      "main": [
+        [
+          {
+            "node": "AI: calibration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI: calibration",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI response format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI: calibration",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: calibration": {
+      "main": [
+        [
+          {
+            "node": "Parameters per model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Database: all lots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parameters per model": {
+      "main": [
+        [
+          {
+            "node": "Laptop models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Laptop models": {
+      "main": [
+        [
+          {
+            "node": "Loop over models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: fresh listings": {
+      "main": [
+        [
+          {
+            "node": "Prices and profit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demo listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over models": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Apify: fresh listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo listings": {
+      "main": [
+        [
+          {
+            "node": "Prices and profit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prices and profit": {
+      "main": [
+        [
+          {
+            "node": "Pause 1 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause 1 s": {
+      "main": [
+        [
+          {
+            "node": "Loop over models",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "By profit": {
+      "main": [
+        [
+          {
+            "node": "Top deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Top deals": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message text": {
+      "main": [
+        [
+          {
+            "node": "Send deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "By profit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Message text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/London",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "deccb9ab-35b7-46a1-90d1-4993b9d55a6c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a4c403c12d2d984cfc4c53f3508274d3cdc2f7c0ddbad655c0b11e20317f0ca8"
+  },
+  "nodeGroups": [],
+  "id": "mEnaS5MWCIVq6Qbs",
+  "tags": []
+}
