@@ -1,0 +1,780 @@
+{
+  "name": "Intro Shop – Order Stock Check & Confirmation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "922c7a4f-cf7a-40b1-97e8-088ab109d9a4",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -960,
+        -96
+      ],
+      "id": "d3a52052-5f37-4e39-ab4b-bf7893d3cb6e",
+      "name": "Webhook",
+      "webhookId": "922c7a4f-cf7a-40b1-97e8-088ab109d9a4"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -752,
+        -96
+      ],
+      "id": "9a92878d-d3ac-4b92-aee8-8cfb3ebff112",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8837e6dd-6056-43d1-9dd1-9afcd59ef51f",
+              "name": "order_id",
+              "value": "={{ $now.toMillis() }}",
+              "type": "string"
+            },
+            {
+              "id": "ebb247a0-3eb4-4770-9942-f00116bfa4ff",
+              "name": "status",
+              "value": "new",
+              "type": "string"
+            },
+            {
+              "id": "5ad1eb35-c9bf-43de-9497-2c637a1a9b71",
+              "name": "payment_status",
+              "value": "pending",
+              "type": "string"
+            },
+            {
+              "id": "38701349-69be-4394-8a63-e861d0c2c419",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -544,
+        -96
+      ],
+      "id": "f2cabd1f-9331-48e5-af6b-c6d745776b21",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node — Mode: \"Run Once for All Items\", Language: JavaScript\n// Turns ONE order with several products into ONE ITEM PER PRODUCT.\n// Every output item keeps the order info (order_id, status, customer...)\n// and adds: current_item, item_name, item_size, item_qty.\n\nconst output = [];\n\nfor (const input of $input.all()) {\n  // Order data can be at the top level or inside \"body\" (straight from the Webhook)\n  const src = input.json;\n  const order = { ...(src.body || {}), ...src };\n  delete order.body;\n\n  const customer = order.customer || {};\n\n  // ---------- 1. Build a list of products ----------\n  let products = [];\n\n  if (Array.isArray(order.items)) {\n    // From the website: [{ sku, name: \"Dress (XS)\", qty, price, subtotal }, ...]\n    products = order.items.map(it => {\n      const match = String(it.name || '').match(/^(.*?)\\s*\\(([^)]+)\\)\\s*$/);\n      return {\n        name: match ? match[1].trim() : String(it.name || '').trim(),\n        size: match ? match[2].trim() : '',\n        qty: Number(it.qty) || 1,\n        price: it.price !== undefined ? Number(it.price) : null,\n        subtotal: it.subtotal !== undefined ? Number(it.subtotal) : null,\n        sku: it.sku || ''\n      };\n    });\n  } else if (typeof order.items === 'string') {\n    // Text version: \"Hoodie MVRK (XS) x1, T-shirt DROP (L) x1\"\n    products = order.items\n      .split(/,|\\n/)\n      .map(s => s.trim())\n      .filter(Boolean)\n      .map(s => {\n        const match = s.match(/^(.*?)\\s*\\(([^)]+)\\)\\s*x\\s*(\\d+)\\s*$/i);\n        return {\n          name: match ? match[1].trim() : s,\n          size: match ? match[2].trim() : '',\n          qty: match ? Number(match[3]) : 1,\n          price: null,\n          subtotal: null,\n          sku: ''\n        };\n      });\n  }\n\n  // ---------- 2. Text summary of the whole order ----------\n  const itemsText = products\n    .map(p => `${p.name}${p.size ? ' (' + p.size + ')' : ''} x${p.qty}`)\n    .join(',\\n');\n\n  // ---------- 3. One output item per product ----------\n  for (const p of products) {\n    output.push({\n      json: {\n        name: customer.name ?? order.name ?? '',\n        phone: customer.phone ?? order.phone ?? '',\n        email: customer.email ?? order.email ?? '',\n        address: customer.address ?? order.address ?? '',\n        comment: order.comment ?? '',\n        items: itemsText,\n        total: order.total ?? '',\n        created_at: order.created_at ?? '',\n        order_id: order.order_id ?? '',\n        status: order.status ?? '',\n        payment_status: order.payment_status ?? '',\n        current_item: `${p.name}${p.size ? ' (' + p.size + ')' : ''} x${p.qty}`,\n        item_name: p.name,\n        item_size: p.size,\n        item_qty: p.qty,\n        item_price: p.price,\n        item_subtotal: p.subtotal,\n        item_sku: p.sku\n      }\n    });\n  }\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        -96
+      ],
+      "id": "e10ab431-d8d1-44ac-bba2-dae878ab6ab6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Orders_Intro Clothes for you",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 632511671,
+          "mode": "list",
+          "cachedResultName": "Stock",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=632511671"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "item_name",
+              "lookupValue": "={{ $json.item_name }}"
+            },
+            {
+              "lookupColumn": "size",
+              "lookupValue": "={{ $json.item_size }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        112,
+        0
+      ],
+      "id": "6a3cc377-ab66-47f9-98b5-62ffaba11f65",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vQ20UkpUSRWts15V",
+          "name": "Google Sheets account 37"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Orders_Intro Clothes for you",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 694698750,
+          "mode": "list",
+          "cachedResultName": "orders_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=694698750"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $('Loop Over Items').item.json.order_id }}",
+            "created_at": "={{ $('Loop Over Items').item.json.created_at }}",
+            "name": "={{ $('Loop Over Items').item.json.name }}",
+            "email": "={{ $('Loop Over Items').item.json.email }}",
+            "phone": "={{ $('Loop Over Items').item.json.phone }}",
+            "address": "={{ $('Loop Over Items').item.json.address }}",
+            "item_name": "={{ $('Loop Over Items').item.json.item_name }}",
+            "size": "={{ $('Loop Over Items').item.json.item_size }}",
+            "qty": "={{ $('Loop Over Items').item.json.item_qty }}",
+            "price": "={{ $('Loop Over Items').item.json.item_price }}",
+            "status": "available",
+            "payment_status": "pending"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "item_name",
+              "displayName": "item_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "qty",
+              "displayName": "qty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        176
+      ],
+      "id": "17b8d298-4efb-4e6f-a0d5-20dfad62efbd",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vQ20UkpUSRWts15V",
+          "name": "Google Sheets account 37"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -96,
+        -96
+      ],
+      "id": "dea200ce-7b71-43f6-ab42-6f35e64bb97b",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f0bee8dc-bfb0-4f89-949b-38d655c88829",
+              "leftValue": "={{ $json.quantity }}",
+              "rightValue": "={{ $('Loop Over Items').item.json.item_qty }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        208
+      ],
+      "id": "0e61fb9d-4227-456a-9876-987c02472154",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Orders_Intro Clothes for you",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 694698750,
+          "mode": "list",
+          "cachedResultName": "orders_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit#gid=694698750"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $('Loop Over Items').item.json.order_id }}",
+            "created_at": "={{ $('Loop Over Items').item.json.created_at }}",
+            "name": "={{ $('Loop Over Items').item.json.name }}",
+            "phone": "={{ $('Loop Over Items').item.json.phone }}",
+            "email": "={{ $('Loop Over Items').item.json.email }}",
+            "address": "={{ $('Loop Over Items').item.json.address }}",
+            "item_name": "={{ $('Loop Over Items').item.json.item_name }}",
+            "size": "={{ $('Loop Over Items').item.json.item_size }}",
+            "qty": "={{ $('Loop Over Items').item.json.item_qty }}",
+            "price": "={{ $('Loop Over Items').item.json.item_price }}",
+            "status": "not_enough",
+            "payment_status": "cancelled"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "item_name",
+              "displayName": "item_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "qty",
+              "displayName": "qty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        304,
+        304
+      ],
+      "id": "e4900f08-ca51-499b-a122-2c83ae1dfa10",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vQ20UkpUSRWts15V",
+          "name": "Google Sheets account 37"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node — connect to the \"done\" output of Loop Over Items\n// Mode: \"Run Once for All Items\", Language: JavaScript\n// Groups all products of the order into available / not enough.\n\nconst items = $input.all().map(i => i.json);\nconst orderData = items[0] || {};\n\nconst available = items.filter(i => i.status === 'available');\nconst unavailable = items.filter(i => i.status === 'not_enough');\n\nreturn [{\n  json: {\n    name: orderData.name,\n    email: orderData.email,\n    phone: orderData.phone,\n    address: orderData.address,\n    order_id: orderData.order_id,\n    created_at: orderData.created_at,\n    available_items: available,\n    unavailable_items: unavailable,\n    has_unavailable: unavailable.length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -192
+      ],
+      "id": "7642369b-f89d-4169-8c38-ad829740f421",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c912333d-9ba3-4d28-9373-544403a2a623",
+              "leftValue": "={{ $json.has_unavailable }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        320,
+        -192
+      ],
+      "id": "e414b47a-c0c1-40ee-a4e9-c5e501d0e0ca",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Loop Over Items').item.json.email }}",
+        "subject": "=Your order  {{ $('Loop Over Items').item.json.order_id }} Intro Shop",
+        "message": "=<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"UTF-8\"> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"> <title>Your Intro Shop order is confirmed</title> </head> <body style=\"margin:0; padding:0; background-color:#FBF6F1; font-family:'Work Sans', Arial, Helvetica, sans-serif; color:#2B2320;\">  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#FBF6F1;\">   <tr>     <td align=\"center\" style=\"padding:24px 12px;\">        <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%; max-width:600px; background-color:#FFFFFF;\">          <!-- Announcement bar -->         <tr>           <td align=\"center\" style=\"background-color:#2B2320; color:#FBF6F1; font-size:11px; letter-spacing:1.5px; padding:10px 16px;\">             FREE WORLDWIDE SHIPPING ON ORDERS OVER $150           </td>         </tr>          <!-- Logo -->         <tr>           <td align=\"center\" style=\"padding:28px 24px 20px; border-bottom:1px solid #EDE3DA;\">             <span style=\"font-size:20px; letter-spacing:5px; font-weight:600; color:#2B2320;\">INTRO SHOP</span>           </td>         </tr>          <!-- Hero -->         <tr>           <td style=\"background-color:#EFC9C3; padding:40px 32px;\">             <p style=\"margin:0 0 12px; font-size:13px; color:#A85C2A; letter-spacing:1px;\">Order {{ $('Loop Over Items').item.json.order_id }} </p>             <h1 style=\"margin:0 0 16px; font-size:30px; line-height:1.15; font-weight:300; color:#2B2320;\">               Good news, {{ $('Loop Over Items').item.json.name }} — everything you chose is ready to go.             </h1>             <p style=\"margin:0; font-size:15px; line-height:1.65; color:#5A4C46;\">               We've checked every piece in your order, and it's all in stock. Our team is packing it now, and we'll send your shipping details as soon as it's on its way.             </p>           </td>         </tr>          <!-- Items -->         <tr>           <td style=\"padding:32px 32px 8px;\">             <p style=\"margin:0 0 16px; font-size:17px; font-weight:400; color:#2B2320;\">Your order</p>             <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"font-size:14px;\">               <tr>                 <td style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Item</td>                 <td align=\"center\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Size</td>                 <td align=\"center\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Qty</td>                 <td align=\"right\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Price</td>               </tr>               {{ $json.available_items.map(i => `               <tr>                 <td style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#2B2320;\">${i.item_name}</td>                 <td align=\"center\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#5A4C46;\">${i.size}</td>                 <td align=\"center\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#5A4C46;\">${i.qty}</td>                 <td align=\"right\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#A85C2A;\">$${(Number(i.price) * Number(i.qty)).toFixed(2)}</td>               </tr>`).join('') }}               <tr>                 <td colspan=\"3\" style=\"padding:16px 0 0; border-top:2px solid #2B2320; font-size:15px; font-weight:500; color:#2B2320;\">Subtotal</td>                 <td align=\"right\" style=\"padding:16px 0 0; border-top:2px solid #2B2320; font-size:18px; font-weight:500; color:#A85C2A;\">                   ${{ $json.available_items.reduce((sum, i) => sum + Number(i.price) * Number(i.qty), 0).toFixed(2) }}                 </td>               </tr>             </table>           </td>         </tr>          <!-- Delivery details -->         <tr>           <td style=\"padding:32px;\">             <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#FBF6F1;\">               <tr>                 <td style=\"padding:20px 22px; font-size:14px; line-height:1.7; color:#5A4C46;\">                   <span style=\"color:#2B2320; font-weight:500;\">We'll keep you posted at</span><br>              {{ $('Loop Over Items').item.json.email }}     <br>    {{ $('Loop Over Items').item.json.phone }}                               </td>               </tr>             </table>           </td>         </tr>          <!-- Button -->         <tr>           <td align=\"center\" style=\"padding:0 32px 36px;\">             <a href=\"https://digitalmaryna.github.io/intro_shop/\" style=\"display:inline-block; background-color:#A85C2A; color:#FFFFFF; text-decoration:none; font-size:13px; letter-spacing:1.5px; padding:15px 30px;\">CONTINUE SHOPPING</a>           </td>         </tr>          <!-- Note -->         <tr>           <td style=\"padding:0 32px 32px; font-size:14px; line-height:1.65; color:#5A4C46; font-style:italic; text-align:center;\">             Well-made essentials, chosen to be worn — not just bought. Thank you for making Intro Shop part of your everyday wardrobe.           </td>         </tr>          <!-- Footer -->         <tr>           <td align=\"center\" style=\"background-color:#2B2320; padding:24px 32px; font-size:12px; line-height:1.7; color:#D9CFC8;\">             Questions about your order? Just reply to this email and include your order number.<br>             <span style=\"color:#EFC9C3;\">© 2026 Intro Shop</span>           </td>         </tr>        </table>      </td>   </tr> </table>  </body> </html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -96
+      ],
+      "id": "0f29b364-9258-44c0-a6e3-f821321d5146",
+      "name": "Send a message",
+      "webhookId": "03a0f27a-544a-40a1-8425-c3f8ba2739e1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BNirbHu42OvEneNI",
+          "name": "Gmail account 29"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Loop Over Items').item.json.email }}",
+        "subject": "=An update on your Intro Shop order  {{ $('Loop Over Items').item.json.order_id }}",
+        "message": "=<!DOCTYPE html> <html lang=\"en\"> <head> <meta charset=\"UTF-8\"> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"> <title>An update on your Intro Shop order</title> </head> <body style=\"margin:0; padding:0; background-color:#FBF6F1; font-family:'Work Sans', Arial, Helvetica, sans-serif; color:#2B2320;\">  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#FBF6F1;\">   <tr>     <td align=\"center\" style=\"padding:24px 12px;\">        <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%; max-width:600px; background-color:#FFFFFF;\">          <!-- Announcement bar -->         <tr>           <td align=\"center\" style=\"background-color:#2B2320; color:#FBF6F1; font-size:11px; letter-spacing:1.5px; padding:10px 16px;\">             FREE WORLDWIDE SHIPPING ON ORDERS OVER $150           </td>         </tr>          <!-- Logo -->         <tr>           <td align=\"center\" style=\"padding:28px 24px 20px; border-bottom:1px solid #EDE3DA;\">             <span style=\"font-size:20px; letter-spacing:5px; font-weight:600; color:#2B2320;\">INTRO SHOP</span>           </td>         </tr>          <!-- Hero -->         <tr>           <td style=\"background-color:#EFC9C3; padding:40px 32px;\">             <p style=\"margin:0 0 12px; font-size:13px; color:#A85C2A; letter-spacing:1px;\">Order {{ $('Loop Over Items').item.json.order_id }}</p>             <h1 style=\"margin:0 0 16px; font-size:30px; line-height:1.15; font-weight:300; color:#2B2320;\">              {{ $('Loop Over Items').item.json.name }}, a quick update on your order.             </h1>             <p style=\"margin:0; font-size:15px; line-height:1.65; color:#5A4C46;\">               Thank you for shopping with us. While checking your order, we found that we don't have enough stock for some of the pieces you chose. Nothing has been charged yet — just tell us how you'd like to continue.             </p>           </td>         </tr>          <!-- Unavailable items -->         <tr>           <td style=\"padding:32px 32px 8px;\">             <p style=\"margin:0 0 16px; font-size:17px; font-weight:400; color:#2B2320;\">Not enough in stock right now</p>             <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"font-size:14px;\">               <tr>                 <td style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Item</td>                 <td align=\"center\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Size</td>                 <td align=\"right\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Qty ordered</td>               </tr>               {{ $json.unavailable_items.map(i => `               <tr>                 <td style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#2B2320;\">${i.item_name}</td>                 <td align=\"center\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#5A4C46;\">${i.size}</td>                 <td align=\"right\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#A85C2A;\">${i.qty}</td>               </tr>`).join('') }}             </table>           </td>         </tr>          <!-- Available items (shown only if there are any) -->         {{ $json.available_items.length ? `         <tr>           <td style=\"padding:24px 32px 8px;\">             <p style=\"margin:0 0 16px; font-size:17px; font-weight:400; color:#2B2320;\">Ready to send</p>             <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"font-size:14px;\">               <tr>                 <td style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Item</td>                 <td align=\"center\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Size</td>                 <td align=\"center\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Qty</td>                 <td align=\"right\" style=\"padding:0 0 10px; color:#8A7B74; font-size:12px;\">Price</td>               </tr>               ${$json.available_items.map(i => `               <tr>                 <td style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#2B2320;\">${i.item_name}</td>                 <td align=\"center\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#5A4C46;\">${i.size}</td>                 <td align=\"center\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#5A4C46;\">${i.qty}</td>                 <td align=\"right\" style=\"padding:14px 0; border-top:1px solid #EDE3DA; color:#A85C2A;\">$${(Number(i.price) * Number(i.qty)).toFixed(2)}</td>               </tr>`).join('')}               <tr>                 <td colspan=\"3\" style=\"padding:16px 0 0; border-top:2px solid #2B2320; font-size:15px; font-weight:500; color:#2B2320;\">Subtotal</td>                 <td align=\"right\" style=\"padding:16px 0 0; border-top:2px solid #2B2320; font-size:18px; font-weight:500; color:#A85C2A;\">$${$json.available_items.reduce((sum, i) => sum + Number(i.price) * Number(i.qty), 0).toFixed(2)}</td>               </tr>             </table>           </td>         </tr>` : '' }}          <!-- Options -->         <tr>           <td style=\"padding:32px;\">             <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#FBF6F1;\">               <tr>                 <td style=\"padding:22px 24px; font-size:14px; line-height:1.75; color:#5A4C46;\">                   <span style=\"color:#2B2320; font-weight:500;\">Reply to this email and let us know if you'd like to:</span><br>                   • send the pieces that are ready now,<br>                   • swap a missing piece for another size or style, or<br>                   • cancel the order — no charge.                 </td>               </tr>             </table>           </td>         </tr>          <!-- Button -->         <tr>           <td align=\"center\" style=\"padding:0 32px 36px;\">             <a href=\"https://digitalmaryna.github.io/intro_shop/#shop\" style=\"display:inline-block; background-color:#A85C2A; color:#FFFFFF; text-decoration:none; font-size:13px; letter-spacing:1.5px; padding:15px 30px;\">SEE WHAT'S IN STOCK</a>           </td>         </tr>          <!-- Note -->         <tr>           <td style=\"padding:0 32px 32px; font-size:14px; line-height:1.65; color:#5A4C46; font-style:italic; text-align:center;\">             We're sorry for the change of plans. We'll hold your order for 3 days while we hear back from you.           </td>         </tr>          <!-- Footer -->         <tr>           <td align=\"center\" style=\"background-color:#2B2320; padding:24px 32px; font-size:12px; line-height:1.7; color:#D9CFC8;\">             Questions about your order? Just reply to this email and include your order number.<br>             <span style=\"color:#EFC9C3;\">© 2026 Intro Shop</span>           </td>         </tr>        </table>      </td>   </tr> </table>  </body> </html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        -256
+      ],
+      "id": "9e2889a2-35bd-49de-a8a1-b42e307199fb",
+      "name": "Send a message1",
+      "webhookId": "928d7954-653b-47f2-bb6c-ca328fc1ea4a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BNirbHu42OvEneNI",
+          "name": "Gmail account 29"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5f42896f-6938-459b-aee0-7875275316ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "975b5f3eea0c65abeb580b1fa7a7ba12e74b531b15e369e2ed2f068aed253434"
+  },
+  "nodeGroups": [],
+  "id": "1Ly2Qx2kZHjxroYS",
+  "tags": []
+}
