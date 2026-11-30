@@ -1,4 +1,4 @@
-EnerGym — RAG Customer Chatbot (Telegram)
+# EnerGym — RAG Customer Chatbot (Telegram)
 > A retrieval-augmented Telegram assistant that answers gym members' questions *from the club's own documents*, takes bookings and applications, and escalates tricky cases to a manager.
 Platform: n8n · Stack: OpenAI (embeddings + chat), MongoDB Atlas Vector Store + chat memory, Telegram, RAG
 ---
@@ -16,3 +16,6 @@ RAG end-to-end (ingestion + retrieval) with a real vector DB.
 Persistent memory and a clean escalation path.
 Result
 24/7 first-line support that only answers from verified club information, and hands off anything sensitive to a human.
+### Screenshots
+![Workflow in n8n](workflow.png)
+![Telegram bot reply](telegram.png)
