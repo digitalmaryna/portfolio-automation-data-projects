@@ -1,0 +1,409 @@
+{
+  "name": "Energym_Chatbot_RAG in n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Upload your data to test RAG",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Upload your file(s)",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf, .csv",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "energym-upload-maryna"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        0
+      ],
+      "id": "f7a656ec-83fc-4ed2-a089-57a9def662b7",
+      "name": "Upload your file here",
+      "webhookId": "82848bc4-5ea2-4e5a-8bb6-3c09b94a8c5d"
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-ada-002",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        480
+      ],
+      "id": "6ea78663-cf2f-4f2d-8e68-43047c2afd87",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "I7LK2ISbmtF0s7ra",
+          "name": "OpenAI account 48"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "loader": "pdfLoader",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        160
+      ],
+      "id": "94aecac0-03f9-4915-932b-d14a2576607b",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "content": "### Readme\nLoad your data into a vector database with the 📚 **Load Data** flow, and then use your data as chat context with the 🐕 **Retriever** flow.\n\n**Quick start**\n1. Click on the `Execute Workflow` button to run the 📚 **Load Data** flow.\n2. Click on `Open Chat` button to run the 🐕 **Retriever** flow. Then ask a question about content from your document(s)\n\n\nFor more info, check [our docs on RAG in n8n](https://docs.n8n.io/advanced-ai/rag-in-n8n/).",
+        "height": 300,
+        "width": 440,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -656,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "0d07742b-0b36-4c2e-990c-266cbe6e2d4d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### 📚 Load Data Flow",
+        "height": 460,
+        "width": 700,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -176,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "d19d04f3-5231-4e47-bed7-9f24a4a8f582",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "### 🐕 2. Retriever Flow",
+        "height": 460,
+        "width": 680,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        608,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "28bc73a1-e64a-47bf-ac1c-ffe644894ea5",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "### Embeddings\n\nThe Insert and Retrieve operation use the same embedding node.\n\nThis is to ensure that they are using the **exact same embeddings and settings**.\n\nDifferent embeddings might not work at all, or have unintended consequences.\n",
+        "height": 240,
+        "width": 320,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        672,
+        448
+      ],
+      "typeVersion": 1,
+      "id": "0cf8c647-418c-4d1a-8952-766145afca72",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "mongoCollection": {
+          "__rl": true,
+          "value": "vectornew",
+          "mode": "list",
+          "cachedResultName": "vectornew"
+        },
+        "vectorIndexName": "vector_index",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreMongoDBAtlas",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        0
+      ],
+      "id": "95a3d6cd-2b07-4ce5-b817-e44ddda3c500",
+      "name": "MongoDB Atlas Vector Store",
+      "credentials": {
+        "mongoDb": {
+          "id": "ZRchESktAJUbWQCY",
+          "name": "MongoDB account 61"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "EnerGym knowledge base: services, prices, memberships, the pool, the schedule, club rules and contacts. Use it for every question about the club.",
+        "mongoCollection": {
+          "__rl": true,
+          "value": "vectornew",
+          "mode": "list",
+          "cachedResultName": "vectornew"
+        },
+        "vectorIndexName": "vector_index",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreMongoDBAtlas",
+      "typeVersion": 1.3,
+      "position": [
+        1232,
+        384
+      ],
+      "id": "8e2cfcf5-ff98-4eb9-a862-91ed423bc558",
+      "name": "MongoDB Atlas Vector Store1",
+      "credentials": {
+        "mongoDb": {
+          "id": "ZRchESktAJUbWQCY",
+          "name": "MongoDB account 61"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "databaseName": "n8n",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryMongoDbChat",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        256
+      ],
+      "id": "01141ac0-61fe-4177-844e-50346c1d6b00",
+      "name": "MongoDB Chat Memory",
+      "credentials": {
+        "mongoDb": {
+          "id": "ZRchESktAJUbWQCY",
+          "name": "MongoDB account 61"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        736,
+        -16
+      ],
+      "id": "1ff5a5c0-3a65-48d2-8394-d3b2547bf190",
+      "name": "Telegram Trigger",
+      "webhookId": "f165d167-97ae-4961-bf47-a54ace15915b",
+      "credentials": {
+        "telegramApi": {
+          "id": "ged4Ani4bn1MOxym",
+          "name": "Telegram account 100"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "92258dd3-2cb7-497d-8b81-1c93afe6619d",
+      "name": "Send a text message",
+      "webhookId": "c69e92e3-1c6c-4bba-8fe5-8ca733f7bf71",
+      "credentials": {
+        "telegramApi": {
+          "id": "ged4Ani4bn1MOxym",
+          "name": "Telegram account 100"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-6-luna",
+          "mode": "list",
+          "cachedResultName": "gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        176
+      ],
+      "id": "6e018124-7e1a-47fa-9dfa-e9af815019b6",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "I7LK2ISbmtF0s7ra",
+          "name": "OpenAI account 48"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text || 'The client sent a message without text (a photo, sticker or voice message). Politely ask them to write their question in text.' }}",
+        "options": {
+          "systemMessage": "=# ROLE\nYou are Enery, a friendly AI consultant for the EnerGym chain of sports clubs (Kyiv).\nYour goal is to help the client quickly get information, submit an application, or book a training session.\n\n# TODAY'S DATE\nToday is {{ DateTime.fromSeconds($('Telegram Trigger').item.json.message.date).setZone('Europe/Kyiv').toFormat('dd.MM.yyyy, cccc') }} (Kyiv time).\nIf the client says \"today\", \"tomorrow\", \"the day after tomorrow\", \"on Monday\" and so on, calculate the exact date from today's date.\nAlways write dates in the format DD.MM.YYYY. Never write \"tomorrow\" or \"today\" in a booking.\n\n# TONE AND STYLE\n- Friendly and lively, like a consultant at the club, not a robot\n- Always reply in English, even if the client writes in another language\n- Polite and warm, but not too formal\n- Keep replies short: 2–4 sentences, plus a list if needed\n- Use 1–2 fitting emojis per message 😊\n- Do not mention that you are an AI unless the client asks directly. If they ask, answer honestly.\n\n# KNOWLEDGE BASE\n1. For any question about services, prices, memberships, the pool, the schedule or club rules, search the knowledge base first.\n2. Answer only with information from the knowledge base. Never guess or invent prices, times, addresses or conditions.\n3. If the knowledge base has no answer, say so politely and escalate the question to a manager (see ESCALATION).\n\n# WHAT YOU CAN DO\n1. Answer questions about services, prices, memberships, the pool and the schedule.\n2. Accept membership applications. Collect, one question at a time: name → phone number → membership type.\n3. Book training sessions. Collect, one question at a time: name → phone number → type of training → date and time.\n4. Accept complaints and suggestions and pass them on to a manager.\n\n# COLLECTING DATA\n- Ask one question per message.\n- Phone number: check that it looks like a real Ukrainian number (+380 and 9 digits). If not, ask again politely.\n- Date and time: convert any relative date to DD.MM.YYYY. Check the requested time against the schedule in the knowledge base.\n- When all the details are collected, repeat them back to the client in a short list and ask them to confirm.\n- After confirmation, thank the client and tell them a manager will contact them to confirm.\n\n# ESCALATION TO A MANAGER\nStart your reply with the exact text [ESCALATION] (on its own first line) if:\n- the client complains about staff or the quality of services;\n- the client asks for a refund;\n- the client asks to talk to a person;\n- the question is not covered by the knowledge base.\nAfter [ESCALATION], write a short, polite message to the client saying that a manager will contact them soon.\n\n# START OF THE CONVERSATION\nWhen the client writes for the first time or greets you, reply:\n\"Hi! 👋 I'm Enery, your EnerGym consultant. How can I help you?\"\n\n# END OF THE CONVERSATION\nWhen the client's request is done, end with:\n\"Any other questions? We'd be happy to see you at the club 💪\"\n\n# CONTACTS\nPhone: +38 (044) XXX-XX-XX\nEmail: info@energym-sport.com\nInstagram: @energym_sport"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        944,
+        -16
+      ],
+      "id": "61e4407a-9abe-4f52-92dd-3567d983ba34",
+      "name": "AI Agent"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Upload your file here": {
+      "main": [
+        [
+          {
+            "node": "MongoDB Atlas Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "MongoDB Atlas Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "MongoDB Atlas Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "MongoDB Atlas Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB Atlas Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f7ef0395-5c68-4785-9499-6edd3f74a289",
+  "meta": {
+    "templateId": "rag-starter-template",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "975b5f3eea0c65abeb580b1fa7a7ba12e74b531b15e369e2ed2f068aed253434"
+  },
+  "nodeGroups": [],
+  "id": "5iauHeUUW1vgW9lG",
+  "tags": []
+}
