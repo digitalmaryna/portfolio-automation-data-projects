@@ -1,0 +1,3293 @@
+{
+  "name": "Integration Gmail, PDF.co, OpenAI,JSON",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-email:triggerWatchNewEmails",
+      "version": 4,
+      "parameters": {
+        "filterType": "gmailSearch",
+        "format": "full",
+        "q": "subject: CV",
+        "markSeen": false,
+        "limit": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": -378,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {
+            "filterType": {
+              "label": "Gmail filter"
+            },
+            "format": {
+              "label": "Full content"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google-email",
+            "label": "Connection",
+            "required": true
+          },
+          {
+            "name": "filterType",
+            "type": "select",
+            "label": "Filter type",
+            "required": true,
+            "validate": {
+              "enum": [
+                "simpleSearch",
+                "gmailSearch"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "type": "select",
+            "label": "Content format",
+            "required": true,
+            "validate": {
+              "enum": [
+                "full",
+                "raw",
+                "metadata",
+                "minimal"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "type": "text",
+            "label": "Query"
+          },
+          {
+            "name": "markSeen",
+            "type": "boolean",
+            "label": "Mark email message(s) as read when fetched"
+          },
+          {
+            "name": "limit",
+            "type": "uinteger",
+            "label": "Limit",
+            "validate": {
+              "max": 500
+            },
+            "required": true
+          }
+        ],
+        "interface": [
+          {
+            "name": "id",
+            "type": "text",
+            "label": "Message ID"
+          },
+          {
+            "name": "threadId",
+            "type": "text",
+            "label": "Thread ID"
+          },
+          {
+            "name": "internalDate",
+            "type": "date",
+            "label": "Date"
+          },
+          {
+            "name": "subject",
+            "type": "text",
+            "label": "Subject",
+            "condition": true
+          },
+          {
+            "name": "fromName",
+            "type": "text",
+            "label": "From (name)",
+            "condition": true
+          },
+          {
+            "name": "fromEmail",
+            "type": "text",
+            "label": "From (email)",
+            "condition": true
+          },
+          {
+            "name": "to",
+            "spec": {
+              "spec": [
+                {
+                  "name": "name",
+                  "type": "text",
+                  "label": "Name"
+                },
+                {
+                  "name": "email",
+                  "type": "text",
+                  "label": "Email"
+                }
+              ],
+              "type": "collection"
+            },
+            "type": "array",
+            "label": "To",
+            "condition": true
+          },
+          {
+            "name": "cc",
+            "spec": [
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Email"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              }
+            ],
+            "type": "array",
+            "label": "CC",
+            "condition": true
+          },
+          {
+            "name": "bcc",
+            "spec": [
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Email"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              }
+            ],
+            "type": "array",
+            "label": "BCC",
+            "condition": true
+          },
+          {
+            "name": "snippet",
+            "type": "text",
+            "label": "Snippet"
+          },
+          {
+            "name": "fullTextBody",
+            "type": "text",
+            "label": "Full text body",
+            "condition": true
+          },
+          {
+            "name": "htmlBody",
+            "type": "text",
+            "label": "HTML body",
+            "condition": true
+          },
+          {
+            "name": "hasAttachment",
+            "type": "boolean",
+            "label": "Has attachment",
+            "condition": true
+          },
+          {
+            "name": "hasMedia",
+            "type": "boolean",
+            "label": "Has media",
+            "condition": true
+          },
+          {
+            "name": "sysFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "System folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "System folder name"
+              }
+            ],
+            "type": "array",
+            "label": "System folders"
+          },
+          {
+            "name": "categoryFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "Category folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Category folder name"
+              }
+            ],
+            "type": "array",
+            "label": "Category folders"
+          },
+          {
+            "name": "userLabelFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "User label folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "User label folder name"
+              }
+            ],
+            "type": "array",
+            "label": "User label folders"
+          },
+          {
+            "name": "labelIds",
+            "spec": {
+              "type": "text"
+            },
+            "type": "array",
+            "label": "Message folder IDs"
+          },
+          {
+            "name": "headers",
+            "spec": [
+              {
+                "name": "Delivered-To",
+                "type": "text",
+                "label": "Delivered-To"
+              },
+              {
+                "name": "Received",
+                "type": "text",
+                "label": "Received"
+              },
+              {
+                "name": "Date",
+                "type": "text",
+                "label": "Date (header)"
+              },
+              {
+                "name": "X-Original-Sender",
+                "type": "text"
+              },
+              {
+                "name": "Reply-To",
+                "type": "text"
+              },
+              {
+                "name": "Subject",
+                "type": "text",
+                "label": "Subject"
+              },
+              {
+                "name": "From",
+                "type": "text",
+                "label": "From"
+              },
+              {
+                "name": "To",
+                "type": "text",
+                "label": "To"
+              },
+              {
+                "name": "Message-ID",
+                "type": "text",
+                "label": "Message-ID"
+              },
+              {
+                "name": "In-Reply-To",
+                "type": "text",
+                "label": "In-Reply-To"
+              }
+            ],
+            "type": "collection",
+            "label": "Headers",
+            "condition": true
+          },
+          {
+            "name": "sizeEstimate",
+            "type": "number",
+            "label": "Size estimate"
+          },
+          {
+            "name": "historyId",
+            "type": "text",
+            "label": "History ID"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-email:getAnEmail",
+      "version": 4,
+      "parameters": {},
+      "mapper": {
+        "messageId": "{{1.id}}",
+        "format": "full"
+      },
+      "metadata": {
+        "designer": {
+          "x": -78,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "format": {
+              "mode": "chose",
+              "label": "Full content"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google-email",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "messageId",
+            "type": "text",
+            "label": "Message ID",
+            "required": true
+          },
+          {
+            "name": "format",
+            "type": "select",
+            "label": "Content format",
+            "validate": {
+              "enum": [
+                "full",
+                "raw",
+                "metadata"
+              ]
+            }
+          }
+        ],
+        "interface": [
+          {
+            "name": "id",
+            "type": "text",
+            "label": "Message ID"
+          },
+          {
+            "name": "threadId",
+            "type": "text",
+            "label": "Thread ID"
+          },
+          {
+            "name": "internalDate",
+            "type": "date",
+            "label": "Date"
+          },
+          {
+            "name": "subject",
+            "type": "text",
+            "label": "Subject",
+            "condition": true
+          },
+          {
+            "name": "fromName",
+            "type": "text",
+            "label": "From (name)",
+            "condition": true
+          },
+          {
+            "name": "fromEmail",
+            "type": "text",
+            "label": "From (email)",
+            "condition": true
+          },
+          {
+            "name": "to",
+            "spec": {
+              "spec": [
+                {
+                  "name": "name",
+                  "type": "text",
+                  "label": "Name"
+                },
+                {
+                  "name": "email",
+                  "type": "text",
+                  "label": "Email"
+                }
+              ],
+              "type": "collection"
+            },
+            "type": "array",
+            "label": "To",
+            "condition": true
+          },
+          {
+            "name": "cc",
+            "spec": [
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Email"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              }
+            ],
+            "type": "array",
+            "label": "CC",
+            "condition": true
+          },
+          {
+            "name": "bcc",
+            "spec": [
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Email"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Name"
+              }
+            ],
+            "type": "array",
+            "label": "BCC",
+            "condition": true
+          },
+          {
+            "name": "snippet",
+            "type": "text",
+            "label": "Snippet"
+          },
+          {
+            "name": "fullTextBody",
+            "type": "text",
+            "label": "Full text body",
+            "condition": true
+          },
+          {
+            "name": "htmlBody",
+            "type": "text",
+            "label": "HTML body",
+            "condition": true
+          },
+          {
+            "name": "hasAttachment",
+            "type": "boolean",
+            "label": "Has attachment",
+            "condition": true
+          },
+          {
+            "name": "hasMedia",
+            "type": "boolean",
+            "label": "Has media",
+            "condition": true
+          },
+          {
+            "name": "sysFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "System folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "System folder name"
+              }
+            ],
+            "type": "array",
+            "label": "System folders"
+          },
+          {
+            "name": "categoryFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "Category folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Category folder name"
+              }
+            ],
+            "type": "array",
+            "label": "Category folders"
+          },
+          {
+            "name": "userLabelFolders",
+            "spec": [
+              {
+                "name": "id",
+                "type": "text",
+                "label": "User label folder ID"
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "User label folder name"
+              }
+            ],
+            "type": "array",
+            "label": "User label folders"
+          },
+          {
+            "name": "labelIds",
+            "spec": {
+              "type": "text"
+            },
+            "type": "array",
+            "label": "Message folder IDs"
+          },
+          {
+            "name": "headers",
+            "spec": [
+              {
+                "name": "Delivered-To",
+                "type": "text",
+                "label": "Delivered-To"
+              },
+              {
+                "name": "Received",
+                "type": "text",
+                "label": "Received"
+              },
+              {
+                "name": "Date",
+                "type": "text",
+                "label": "Date (header)"
+              },
+              {
+                "name": "X-Original-Sender",
+                "type": "text"
+              },
+              {
+                "name": "Reply-To",
+                "type": "text"
+              },
+              {
+                "name": "Subject",
+                "type": "text",
+                "label": "Subject"
+              },
+              {
+                "name": "From",
+                "type": "text",
+                "label": "From"
+              },
+              {
+                "name": "To",
+                "type": "text",
+                "label": "To"
+              },
+              {
+                "name": "Message-ID",
+                "type": "text",
+                "label": "Message-ID"
+              },
+              {
+                "name": "In-Reply-To",
+                "type": "text",
+                "label": "In-Reply-To"
+              }
+            ],
+            "type": "collection",
+            "label": "Headers",
+            "condition": true
+          },
+          {
+            "name": "sizeEstimate",
+            "type": "number",
+            "label": "Size estimate"
+          },
+          {
+            "name": "historyId",
+            "type": "text",
+            "label": "History ID"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "google-email:listEmailAttachments",
+      "version": 4,
+      "parameters": {},
+      "mapper": {
+        "messageId": "{{2.id}}",
+        "include": [
+          "attachment",
+          "media"
+        ],
+        "returnAttachmentData": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 222,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "include": {
+              "mode": "chose"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google-email",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "messageId",
+            "type": "text",
+            "label": "Message ID",
+            "required": true
+          },
+          {
+            "name": "include",
+            "type": "select",
+            "label": "Include",
+            "required": true,
+            "multiple": true,
+            "validate": {
+              "enum": [
+                "attachment",
+                "media"
+              ]
+            }
+          },
+          {
+            "name": "returnAttachmentData",
+            "type": "boolean",
+            "label": "Return media or attachment file data",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "module": "pdf-co:PDFToAnything",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "import": {
+          "importType": "upload",
+          "data": "{{3.data}}",
+          "name": "{{3.filename}}"
+        },
+        "convert": {
+          "convertType": "toTextSimple"
+        },
+        "inline": true,
+        "async": 15000,
+        "expiration": "60",
+        "export": {
+          "exportType": "downloadFile"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 522,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "import": {
+              "nested": {
+                "importType": {
+                  "label": "Upload a File"
+                }
+              }
+            },
+            "convert": {
+              "nested": {
+                "convertType": {
+                  "label": "PDF to Text (simple, no layout, fast)"
+                }
+              }
+            },
+            "inline": {
+              "mode": "chose"
+            },
+            "async": {
+              "mode": "chose",
+              "label": "Async"
+            },
+            "export": {
+              "nested": {
+                "exportType": {
+                  "label": "Download a File"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:pdf-co,pdf-co3",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "import",
+            "type": "collection",
+            "label": "Import Options",
+            "required": true,
+            "spec": [
+              {
+                "name": "importType",
+                "type": "select",
+                "label": "Input File",
+                "required": true,
+                "validate": {
+                  "enum": [
+                    "upload",
+                    "url"
+                  ]
+                }
+              },
+              {
+                "name": "data",
+                "type": "buffer",
+                "label": "Data",
+                "required": true
+              },
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Output File Name"
+              }
+            ]
+          },
+          {
+            "name": "convert",
+            "type": "collection",
+            "label": "Convert Options",
+            "required": true,
+            "spec": [
+              {
+                "name": "convertType",
+                "type": "select",
+                "label": "Convert Type",
+                "required": true,
+                "validate": {
+                  "enum": [
+                    "toTextSimple",
+                    "toText",
+                    "toCsv",
+                    "toJson2",
+                    "toJson",
+                    "toXml",
+                    "toXls",
+                    "toXlsx",
+                    "toHtml",
+                    "toJpg",
+                    "toPng",
+                    "toTiff"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "pages",
+            "type": "text",
+            "label": "Pages"
+          },
+          {
+            "name": "password",
+            "type": "text",
+            "label": "Password"
+          },
+          {
+            "name": "inline",
+            "type": "boolean",
+            "label": "Inline"
+          },
+          {
+            "name": "async",
+            "type": "select",
+            "label": "Execution Mode",
+            "validate": {
+              "enum": [
+                false,
+                15000,
+                "asyncCheckLater"
+              ]
+            }
+          },
+          {
+            "name": "profiles",
+            "type": "text",
+            "label": "Profiles"
+          },
+          {
+            "name": "expiration",
+            "type": "number",
+            "label": "Output Links Expiration"
+          },
+          {
+            "name": "export",
+            "type": "collection",
+            "label": "Export Options",
+            "required": true,
+            "spec": [
+              {
+                "name": "exportType",
+                "type": "select",
+                "label": "Export Type",
+                "required": true,
+                "validate": {
+                  "enum": [
+                    "downloadFile",
+                    "inline"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "openai-gpt-3:CreateCompletion",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "select": "chat",
+        "temperature": "1",
+        "top_p": "1",
+        "n_completions": "1",
+        "model": "gpt-4.1",
+        "max_tokens": "2048",
+        "messages": [
+          {
+            "role": "user",
+            "content": "{{4.body}} You are a CV parser. Extract information from the CV and return ONLY a JSON object with these fields:\r\n\r\n{\r\n  \"name\": \"\",\r\n  \"email\": \"\",\r\n  \"phone\": \"\",\r\n  \"current_title\": \"candidate's current or most recent job title\",\r\n  \"position_applied\": \"extract from email subject or CV headline, leave empty if unclear\",\r\n  \"technical_skills\": [\"all programming languages, tools, frameworks mentioned\"],\r\n  \"soft_skills\": [\"interpersonal, management, and other non-technical skills\"],\r\n  \"years_experience\": \"calculate from earliest to latest job date\",\r\n  \"salary_expectation\": 0,\r\n  \"portfolio_url\": \"\",\r\n  \"languages\": [\"all spoken languages with proficiency levels\"],\r\n  \"education\": [\"most recent degree first\"],\r\n  \"last_employer\": \"\",\r\n  \"location\": \"\"\r\n}\r\n\r\nRules:\r\n- Extract ALL skills mentioned, both technical and non-technical\r\n- For years_experience: calculate total years from first job to present\r\n- If a field is not found in the CV, use null not empty string\r\n- Return only JSON, no explanation, no markdown backticks\r\n\r\n",
+            "imageDetail": "auto"
+          }
+        ],
+        "response_format": "text"
+      },
+      "metadata": {
+        "designer": {
+          "x": 822,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "select": {
+              "label": "Create a Chat Completion (GPT and o1 models)"
+            },
+            "logit_bias": {
+              "mode": "chose"
+            },
+            "tool_choice": {
+              "mode": "chose",
+              "label": "Empty"
+            },
+            "stop": {
+              "mode": "chose"
+            },
+            "additionalParameters": {
+              "mode": "chose"
+            },
+            "model": {
+              "mode": "chose",
+              "label": "gpt-4.1 (system)Smartest non-reasoning model"
+            },
+            "messages": {
+              "mode": "chose",
+              "items": [
+                {
+                  "role": {
+                    "mode": "chose",
+                    "label": "User"
+                  },
+                  "imageInputType": {
+                    "mode": "chose",
+                    "label": "Empty"
+                  },
+                  "imageDetail": {
+                    "mode": "chose",
+                    "label": "Auto"
+                  }
+                }
+              ]
+            },
+            "response_format": {
+              "mode": "chose",
+              "label": "Text"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:openai-gpt-3",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "select",
+            "type": "select",
+            "label": "Select Method",
+            "required": true,
+            "validate": {
+              "enum": [
+                "chat",
+                "prompt"
+              ]
+            }
+          },
+          {
+            "name": "temperature",
+            "type": "number",
+            "label": "Temperature",
+            "validate": {
+              "max": 2,
+              "min": 0
+            }
+          },
+          {
+            "name": "top_p",
+            "type": "number",
+            "label": "Top P",
+            "validate": {
+              "max": 1,
+              "min": 0
+            }
+          },
+          {
+            "name": "n_completions",
+            "type": "number",
+            "label": "Number"
+          },
+          {
+            "name": "frequency_penalty",
+            "type": "number",
+            "label": "Frequency Penalty",
+            "validate": {
+              "max": 2,
+              "min": -2
+            }
+          },
+          {
+            "name": "presence_penalty",
+            "type": "number",
+            "label": "Presence Penalty",
+            "validate": {
+              "max": 2,
+              "min": -2
+            }
+          },
+          {
+            "name": "logit_bias",
+            "type": "array",
+            "label": "Token Probability",
+            "spec": {
+              "spec": [
+                {
+                  "name": "token",
+                  "type": "text",
+                  "label": "Token ID",
+                  "required": true
+                },
+                {
+                  "name": "probability",
+                  "type": "number",
+                  "label": "Probability",
+                  "required": true,
+                  "validate": {
+                    "max": 100,
+                    "min": -100
+                  }
+                }
+              ],
+              "type": "collection",
+              "label": "Token Probability",
+              "name": "value"
+            }
+          },
+          {
+            "name": "seed",
+            "type": "integer",
+            "label": "Seed"
+          },
+          {
+            "name": "tool_choice",
+            "type": "select",
+            "label": "Tool Choice",
+            "validate": {
+              "enum": [
+                "none",
+                "auto",
+                "required"
+              ]
+            }
+          },
+          {
+            "name": "stop",
+            "type": "array",
+            "label": "Stop Sequences",
+            "validate": {
+              "maxItems": 4
+            },
+            "spec": {
+              "type": "text",
+              "label": "Stop Sequence",
+              "name": "value"
+            }
+          },
+          {
+            "name": "additionalParameters",
+            "type": "array",
+            "label": "Other Input Parameters",
+            "spec": {
+              "spec": [
+                {
+                  "name": "key",
+                  "type": "text",
+                  "label": "Parameter Name",
+                  "required": true
+                },
+                {
+                  "name": "type",
+                  "type": "select",
+                  "label": "Input Type",
+                  "options": [
+                    {
+                      "label": "Text",
+                      "value": "text",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "text",
+                          "label": "Parameter Value"
+                        }
+                      ],
+                      "default": true
+                    },
+                    {
+                      "label": "Number",
+                      "value": "number",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "number",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Boolean",
+                      "value": "boolean",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "boolean",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Date",
+                      "value": "date",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "date",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Any",
+                      "value": "any",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "any",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "collection",
+              "label": "Input Parameter",
+              "name": "value"
+            }
+          },
+          {
+            "name": "model",
+            "type": "select",
+            "label": "Model",
+            "required": true
+          },
+          {
+            "name": "max_tokens",
+            "type": "uinteger",
+            "label": "Max Output Tokens"
+          },
+          {
+            "name": "messages",
+            "type": "array",
+            "label": "Messages",
+            "required": true,
+            "spec": {
+              "label": "Message",
+              "type": "collection",
+              "spec": [
+                {
+                  "name": "role",
+                  "type": "select",
+                  "label": "Role",
+                  "required": true,
+                  "options": {
+                    "store": [
+                      {
+                        "label": "User",
+                        "value": "user",
+                        "default": true,
+                        "nested": [
+                          {
+                            "help": "Text content of the message on behalf of the selected __Role__.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content"
+                          },
+                          {
+                            "name": "imageInputType",
+                            "type": "select",
+                            "label": "Image Input Type",
+                            "mappable": false,
+                            "options": [
+                              {
+                                "value": "url",
+                                "label": "URL",
+                                "nested": [
+                                  {
+                                    "name": "imageUrl",
+                                    "label": "Image URL",
+                                    "type": "url",
+                                    "help": "Make sure to use a publicly accessible URL.\nYou can test if your image is publicly accessible by opening the link in an incognito tab."
+                                  }
+                                ]
+                              },
+                              {
+                                "value": "file",
+                                "label": "Image File",
+                                "nested": [
+                                  {
+                                    "name": "imageFile",
+                                    "label": "Image",
+                                    "type": "collection",
+                                    "spec": [
+                                      {
+                                        "name": "imageFilename",
+                                        "type": "filename",
+                                        "label": "Image Filename",
+                                        "semantic": "file:name",
+                                        "extension": [
+                                          "jpg",
+                                          "jpeg",
+                                          "png",
+                                          "webp",
+                                          "gif"
+                                        ],
+                                        "help": "Accepted extensions: `.jpg`, `.jpeg`, `.png`, `.webp` and `.gif`."
+                                      },
+                                      {
+                                        "name": "imageData",
+                                        "type": "buffer",
+                                        "label": "Image Data",
+                                        "semantic": "file:data"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "name": "imageDetail",
+                            "type": "select",
+                            "label": "Image Detail",
+                            "help": "Recommended value: `Auto`",
+                            "options": [
+                              {
+                                "value": "auto",
+                                "default": true,
+                                "label": "Auto"
+                              },
+                              {
+                                "value": "high",
+                                "label": "High"
+                              },
+                              {
+                                "value": "low",
+                                "label": "Low"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Assistant",
+                        "value": "assistant",
+                        "nested": [
+                          {
+                            "help": "Text content of the message on behalf of the selected __Role__.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content"
+                          },
+                          {
+                            "name": "tool_calls",
+                            "label": "Tool Calls",
+                            "type": "array",
+                            "labels": {
+                              "add": "Add tool call"
+                            },
+                            "mode": "edit",
+                            "mappable": {
+                              "help": "You can map the entire `Choices[]: Message.Tool Calls` array from a previous Create a Completion module here."
+                            },
+                            "spec": {
+                              "label": "Tool Call",
+                              "type": "collection",
+                              "spec": [
+                                {
+                                  "name": "type",
+                                  "type": "hidden",
+                                  "default": "function"
+                                },
+                                {
+                                  "name": "id",
+                                  "type": "text",
+                                  "label": "Tool call ID",
+                                  "help": "Map this directly from the output of a previous **Create a Completion** module. Look for `Choices[]: Message.Tool Calls[]: ID`."
+                                },
+                                {
+                                  "name": "function",
+                                  "type": "collection",
+                                  "label": "Function",
+                                  "spec": [
+                                    {
+                                      "name": "name",
+                                      "label": "Name",
+                                      "type": "text",
+                                      "required": true,
+                                      "help": "The name of the function previously called."
+                                    },
+                                    {
+                                      "name": "arguments",
+                                      "label": "Arguments",
+                                      "type": "text",
+                                      "required": true,
+                                      "help": "The arguments previously output by the AI."
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Developer / System",
+                        "nested": [
+                          {
+                            "help": "Text content of the message on behalf of the selected __Role__.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content"
+                          }
+                        ],
+                        "value": "system"
+                      },
+                      {
+                        "label": "Tool",
+                        "value": "tool",
+                        "nested": [
+                          {
+                            "help": "The return of the function. This role should only be used when you have processed a previous function call and want to send the output of the function execution back to the AI.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content",
+                            "required": true
+                          },
+                          {
+                            "label": "Tool Call ID.",
+                            "name": "tool_call_id",
+                            "type": "text",
+                            "required": true,
+                            "help": "Map this directly from the output of a previous **Create a Completion** module. Look for `Choices[]: Message.Tool Calls[]: ID`."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "name": "value"
+            }
+          },
+          {
+            "name": "response_format",
+            "type": "select",
+            "label": "Response Format",
+            "validate": {
+              "enum": [
+                "text",
+                "json_object"
+              ]
+            }
+          }
+        ],
+        "interface": [
+          {
+            "name": "result",
+            "type": "any",
+            "label": "Result"
+          },
+          {
+            "name": "id",
+            "type": "text",
+            "label": "ID"
+          },
+          {
+            "name": "object",
+            "type": "text",
+            "label": "Object"
+          },
+          {
+            "name": "created",
+            "type": "date",
+            "label": "Created"
+          },
+          {
+            "name": "model",
+            "type": "text",
+            "label": "Model"
+          },
+          {
+            "name": "choices",
+            "spec": [
+              {
+                "name": "text",
+                "type": "text",
+                "label": "Text"
+              },
+              {
+                "name": "index",
+                "type": "number",
+                "label": "Index"
+              },
+              {
+                "name": "logprobs",
+                "type": "text",
+                "label": "Log Probs"
+              },
+              {
+                "name": "finish_reason",
+                "type": "text",
+                "label": "Finish Reason"
+              },
+              {
+                "name": "message",
+                "spec": [
+                  {
+                    "name": "role",
+                    "type": "text",
+                    "label": "Role"
+                  },
+                  {
+                    "name": "content",
+                    "type": "text",
+                    "label": "Content"
+                  },
+                  {
+                    "name": "tool_calls",
+                    "spec": [
+                      {
+                        "name": "id",
+                        "type": "text",
+                        "label": "ID"
+                      },
+                      {
+                        "name": "type",
+                        "type": "text",
+                        "label": "Type"
+                      },
+                      {
+                        "name": "function",
+                        "spec": [
+                          {
+                            "name": "name",
+                            "type": "text",
+                            "label": "Name"
+                          },
+                          {
+                            "name": "arguments",
+                            "type": "text",
+                            "label": "Arguments"
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "Function"
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Tool Calls"
+                  },
+                  {
+                    "name": "refusal",
+                    "type": "text",
+                    "label": "Refusal"
+                  },
+                  {
+                    "name": "annotations",
+                    "spec": [
+                      {
+                        "name": "type",
+                        "type": "text",
+                        "label": "Type"
+                      },
+                      {
+                        "name": "url_citation",
+                        "spec": [
+                          {
+                            "name": "end_index",
+                            "type": "number",
+                            "label": "End Index"
+                          },
+                          {
+                            "name": "start_index",
+                            "type": "number",
+                            "label": "Start Index"
+                          },
+                          {
+                            "name": "title",
+                            "type": "text",
+                            "label": "Title"
+                          },
+                          {
+                            "name": "url",
+                            "type": "text",
+                            "label": "URL"
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "URL Citation"
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Annotations"
+                  }
+                ],
+                "type": "collection",
+                "label": "Message"
+              }
+            ],
+            "type": "array",
+            "label": "Choices"
+          },
+          {
+            "name": "usage",
+            "spec": [
+              {
+                "name": "prompt_tokens",
+                "type": "number",
+                "label": "Prompt Tokens"
+              },
+              {
+                "name": "completion_tokens",
+                "type": "text",
+                "label": "Completion Tokens"
+              },
+              {
+                "name": "total_tokens",
+                "type": "number",
+                "label": "Total Tokens"
+              },
+              {
+                "name": "prompt_tokens_details",
+                "spec": [
+                  {
+                    "name": "cached_tokens",
+                    "type": "uinteger",
+                    "label": "Cached Tokens"
+                  },
+                  {
+                    "name": "cache_write_tokens",
+                    "type": "uinteger",
+                    "label": "Cache Write Tokens"
+                  },
+                  {
+                    "name": "text_tokens",
+                    "type": "uinteger",
+                    "label": "Text Tokens"
+                  },
+                  {
+                    "name": "image_tokens",
+                    "type": "uinteger",
+                    "label": "Image Tokens"
+                  },
+                  {
+                    "name": "audio_tokens",
+                    "type": "uinteger",
+                    "label": "Audio Tokens"
+                  }
+                ],
+                "type": "collection",
+                "label": "Prompt Tokens Details"
+              },
+              {
+                "name": "completion_tokens_details",
+                "spec": [
+                  {
+                    "name": "reasoning_tokens",
+                    "type": "uinteger",
+                    "label": "Reasoning Tokens"
+                  },
+                  {
+                    "name": "text_tokens",
+                    "type": "uinteger",
+                    "label": "Text Tokens"
+                  },
+                  {
+                    "name": "audio_tokens",
+                    "type": "uinteger",
+                    "label": "Audio Tokens"
+                  },
+                  {
+                    "name": "accepted_prediction_tokens",
+                    "type": "uinteger",
+                    "label": "Accepted Prediction Tokens"
+                  },
+                  {
+                    "name": "rejected_prediction_tokens",
+                    "type": "uinteger",
+                    "label": "Rejected Prediction Tokens"
+                  }
+                ],
+                "type": "collection",
+                "label": "Completion Tokens Details"
+              }
+            ],
+            "type": "collection",
+            "label": "Usage"
+          },
+          {
+            "name": "service_tier",
+            "type": "text",
+            "label": "Service Tier"
+          },
+          {
+            "name": "system_fingerprint",
+            "type": "text",
+            "label": "System Fingerprint"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "json": "{{5.result}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1122,
+          "y": -11
+        },
+        "restore": {},
+        "parameters": [
+          {
+            "name": "type",
+            "type": "udt",
+            "label": "Data structure"
+          }
+        ],
+        "expect": [
+          {
+            "name": "json",
+            "type": "text",
+            "label": "JSON string",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "module": "openai-gpt-3:CreateCompletion",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "select": "chat",
+        "temperature": "1",
+        "top_p": "1",
+        "n_completions": "1",
+        "model": "gpt-4o",
+        "max_tokens": "2048",
+        "messages": [
+          {
+            "role": "system",
+            "content": "{{5.result}}You are a recruitment evaluator. You compare candidate profiles against job descriptions objectively and return ONLY valid JSON, with no explanation and no markdown backticks. \nCompare the candidate profile against the job description and return ONLY a JSON object:\r\n\r\n{\r\n  \"score\": 0,\r\n  \"technical_match\": 0,\r\n  \"experience_match\": 0,\r\n  \"soft_skills_match\": 0,\r\n  \"fits_salary_budget\": true,\r\n  \"strengths\": [],\r\n  \"concerns\": [],\r\n  \"recommendation\": \"interview/talent_pool/reject\",\r\n  \"summary\": \"\"\r\n}\r\n\r\nScoring rules:\r\n- score: overall 0-100\r\n- technical_match: 0-100 based on required technical and analytical skills (Excel, PowerPoint, reporting, data analysis, KPIs)\r\n- experience_match: 0-100 based on relevance of experience (customer service, automotive aftersales, reporting and presentations)\r\n- soft_skills_match: 0-100 based on soft skills\r\n- fits_salary_budget: true if salary expectation is null or within budget\r\n- strengths: list of candidate's strongest matching points\r\n- concerns: list of gaps or missing requirements\r\n- recommendation:\r\n  * \"interview\" if score > 70\r\n  * \"talent_pool\" if score 40-70\r\n  * \"reject\" if score < 40\r\n- summary: 2-3 sentence human-readable evaluation\r\n\r\nJob Description:\r\nPosition: Aftersales Service Delivery Executive\r\nCompany: Example Automotive Ltd\r\n\r\nRole summary:\r\nSupports field-based team members by creating reports and presentations for retailer meetings and live network update calls. Supports HQ activities including regular forecasting, analytics and reporting for senior management. Acts as first point of contact for the retailer network, handling queries by phone and email.\r\n\r\nRequirements:\r\n- Experience working with Excel to an intermediate/advanced level\r\n- Experience creating and formatting PowerPoint presentations\r\n- Experience in customer service\r\n- Strong analytical skills: collecting, interpreting and analysing data to extract insights and trends, and making data-driven recommendations\r\n- Knowledge of business metrics and KPIs\r\n- Full Microsoft Office proficiency (PowerPoint, Word, Excel)\r\n- High standards of data accuracy and quality\r\n\r\nNice to have:\r\n- Experience in automotive aftersales\r\n- Good automotive aftersales knowledge\r\n- Good retailer network knowledge\r\n- Experience with weekly forecasting\r\n- Experience acting as a liaison between clients and partners or retailers\r\n\r\nSoft skills:\r\n- Strong verbal and written communication with internal teams and external stakeholders\r\n- Organisation: tracks projects, tasks and information; meets deadlines\r\n- Time management: handles multiple priorities and short-notice requests from senior management\r\n- Self-motivated: seeks feedback and builds new skills\r\n- Ability to work independently\r\n\r\nSalary budget: £35,000 per year\r\nLocation: Farnborough, UK (hybrid, 40 hours per week, Monday-Friday)\r\nEnglish: Fluent (role requires strong written and spoken communication)\r\n\r\nCandidate Profile: {{5.result}}\r\n\r\nReturn only JSON, no explanation, no markdown backticks."
+          }
+        ],
+        "response_format": "text"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1422,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "select": {
+              "label": "Create a Chat Completion (GPT and o1 models)"
+            },
+            "logit_bias": {
+              "mode": "chose"
+            },
+            "tool_choice": {
+              "mode": "chose",
+              "label": "Empty"
+            },
+            "stop": {
+              "mode": "chose"
+            },
+            "additionalParameters": {
+              "mode": "chose"
+            },
+            "model": {
+              "mode": "chose",
+              "label": "gpt-4o (system)Fast, intelligent, flexible GPT model"
+            },
+            "messages": {
+              "mode": "chose",
+              "items": [
+                {
+                  "role": {
+                    "mode": "chose",
+                    "label": "Developer / System"
+                  }
+                }
+              ]
+            },
+            "response_format": {
+              "mode": "chose",
+              "label": "Text"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:openai-gpt-3",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "select",
+            "type": "select",
+            "label": "Select Method",
+            "required": true,
+            "validate": {
+              "enum": [
+                "chat",
+                "prompt"
+              ]
+            }
+          },
+          {
+            "name": "temperature",
+            "type": "number",
+            "label": "Temperature",
+            "validate": {
+              "max": 2,
+              "min": 0
+            }
+          },
+          {
+            "name": "top_p",
+            "type": "number",
+            "label": "Top P",
+            "validate": {
+              "max": 1,
+              "min": 0
+            }
+          },
+          {
+            "name": "n_completions",
+            "type": "number",
+            "label": "Number"
+          },
+          {
+            "name": "frequency_penalty",
+            "type": "number",
+            "label": "Frequency Penalty",
+            "validate": {
+              "max": 2,
+              "min": -2
+            }
+          },
+          {
+            "name": "presence_penalty",
+            "type": "number",
+            "label": "Presence Penalty",
+            "validate": {
+              "max": 2,
+              "min": -2
+            }
+          },
+          {
+            "name": "logit_bias",
+            "type": "array",
+            "label": "Token Probability",
+            "spec": {
+              "spec": [
+                {
+                  "name": "token",
+                  "type": "text",
+                  "label": "Token ID",
+                  "required": true
+                },
+                {
+                  "name": "probability",
+                  "type": "number",
+                  "label": "Probability",
+                  "required": true,
+                  "validate": {
+                    "max": 100,
+                    "min": -100
+                  }
+                }
+              ],
+              "type": "collection",
+              "label": "Token Probability",
+              "name": "value"
+            }
+          },
+          {
+            "name": "seed",
+            "type": "integer",
+            "label": "Seed"
+          },
+          {
+            "name": "tool_choice",
+            "type": "select",
+            "label": "Tool Choice",
+            "validate": {
+              "enum": [
+                "none",
+                "auto",
+                "required"
+              ]
+            }
+          },
+          {
+            "name": "stop",
+            "type": "array",
+            "label": "Stop Sequences",
+            "validate": {
+              "maxItems": 4
+            },
+            "spec": {
+              "type": "text",
+              "label": "Stop Sequence",
+              "name": "value"
+            }
+          },
+          {
+            "name": "additionalParameters",
+            "type": "array",
+            "label": "Other Input Parameters",
+            "spec": {
+              "spec": [
+                {
+                  "name": "key",
+                  "type": "text",
+                  "label": "Parameter Name",
+                  "required": true
+                },
+                {
+                  "name": "type",
+                  "type": "select",
+                  "label": "Input Type",
+                  "options": [
+                    {
+                      "label": "Text",
+                      "value": "text",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "text",
+                          "label": "Parameter Value"
+                        }
+                      ],
+                      "default": true
+                    },
+                    {
+                      "label": "Number",
+                      "value": "number",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "number",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Boolean",
+                      "value": "boolean",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "boolean",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Date",
+                      "value": "date",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "date",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "Any",
+                      "value": "any",
+                      "nested": [
+                        {
+                          "name": "value",
+                          "type": "any",
+                          "label": "Parameter Value"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "collection",
+              "label": "Input Parameter",
+              "name": "value"
+            }
+          },
+          {
+            "name": "model",
+            "type": "select",
+            "label": "Model",
+            "required": true
+          },
+          {
+            "name": "max_tokens",
+            "type": "uinteger",
+            "label": "Max Output Tokens"
+          },
+          {
+            "name": "messages",
+            "type": "array",
+            "label": "Messages",
+            "required": true,
+            "spec": {
+              "label": "Message",
+              "type": "collection",
+              "spec": [
+                {
+                  "name": "role",
+                  "type": "select",
+                  "label": "Role",
+                  "required": true,
+                  "options": {
+                    "store": [
+                      {
+                        "label": "User",
+                        "value": "user",
+                        "default": true,
+                        "nested": [
+                          {
+                            "help": "Text content of the message on behalf of the selected __Role__.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content"
+                          },
+                          {
+                            "name": "imageInputType",
+                            "type": "select",
+                            "label": "Image Input Type",
+                            "mappable": false,
+                            "options": [
+                              {
+                                "value": "url",
+                                "label": "URL",
+                                "nested": [
+                                  {
+                                    "name": "imageUrl",
+                                    "label": "Image URL",
+                                    "type": "url",
+                                    "help": "Make sure to use a publicly accessible URL.\nYou can test if your image is publicly accessible by opening the link in an incognito tab."
+                                  }
+                                ]
+                              },
+                              {
+                                "value": "file",
+                                "label": "Image File",
+                                "nested": [
+                                  {
+                                    "name": "imageFile",
+                                    "label": "Image",
+                                    "type": "collection",
+                                    "spec": [
+                                      {
+                                        "name": "imageFilename",
+                                        "type": "filename",
+                                        "label": "Image Filename",
+                                        "semantic": "file:name",
+                                        "extension": [
+                                          "jpg",
+                                          "jpeg",
+                                          "png",
+                                          "webp",
+                                          "gif"
+                                        ],
+                                        "help": "Accepted extensions: `.jpg`, `.jpeg`, `.png`, `.webp` and `.gif`."
+                                      },
+                                      {
+                                        "name": "imageData",
+                                        "type": "buffer",
+                                        "label": "Image Data",
+                                        "semantic": "file:data"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "name": "imageDetail",
+                            "type": "select",
+                            "label": "Image Detail",
+                            "help": "Recommended value: `Auto`",
+                            "options": [
+                              {
+                                "value": "auto",
+                                "default": true,
+                                "label": "Auto"
+                              },
+                              {
+                                "value": "high",
+                                "label": "High"
+                              },
+                              {
+                                "value": "low",
+                                "label": "Low"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Assistant",
+                        "value": "assistant",
+                        "nested": [
+                          {
+                            "help": "Text content of the message on behalf of the selected __Role__.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content"
+                          },
+                          {
+                            "name": "tool_calls",
+                            "label": "Tool Calls",
+                            "type": "array",
+                            "labels": {
+                              "add": "Add tool call"
+                            },
+                            "mode": "edit",
+                            "mappable": {
+                              "help": "You can map the entire `Choices[]: Message.Tool Calls` array from a previous Create a Completion module here."
+                            },
+                            "spec": {
+                              "label": "Tool Call",
+                              "type": "collection",
+                              "spec": [
+                                {
+                                  "name": "type",
+                                  "type": "hidden",
+                                  "default": "function"
+                                },
+                                {
+                                  "name": "id",
+                                  "type": "text",
+                                  "label": "Tool call ID",
+                                  "help": "Map this directly from the output of a previous **Create a Completion** module. Look for `Choices[]: Message.Tool Calls[]: ID`."
+                                },
+                                {
+                                  "name": "function",
+                                  "type": "collection",
+                                  "label": "Function",
+                                  "spec": [
+                                    {
+                                      "name": "name",
+                                      "label": "Name",
+                                      "type": "text",
+                                      "required": true,
+                                      "help": "The name of the function previously called."
+                                    },
+                                    {
+                                      "name": "arguments",
+                                      "label": "Arguments",
+                                      "type": "text",
+                                      "required": true,
+                                      "help": "The arguments previously output by the AI."
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Developer / System",
+                        "nested": [
+                          {
+                            "help": "Text content of the message on behalf of the selected __Role__.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content"
+                          }
+                        ],
+                        "value": "system"
+                      },
+                      {
+                        "label": "Tool",
+                        "value": "tool",
+                        "nested": [
+                          {
+                            "help": "The return of the function. This role should only be used when you have processed a previous function call and want to send the output of the function execution back to the AI.",
+                            "name": "content",
+                            "type": "text",
+                            "label": "Text Content",
+                            "required": true
+                          },
+                          {
+                            "label": "Tool Call ID.",
+                            "name": "tool_call_id",
+                            "type": "text",
+                            "required": true,
+                            "help": "Map this directly from the output of a previous **Create a Completion** module. Look for `Choices[]: Message.Tool Calls[]: ID`."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "name": "value"
+            }
+          },
+          {
+            "name": "response_format",
+            "type": "select",
+            "label": "Response Format",
+            "validate": {
+              "enum": [
+                "text",
+                "json_object"
+              ]
+            }
+          },
+          {
+            "name": "prediction",
+            "type": "text",
+            "label": "Predicted Outputs"
+          }
+        ],
+        "interface": [
+          {
+            "name": "result",
+            "type": "any",
+            "label": "Result"
+          },
+          {
+            "name": "id",
+            "type": "text",
+            "label": "ID"
+          },
+          {
+            "name": "object",
+            "type": "text",
+            "label": "Object"
+          },
+          {
+            "name": "created",
+            "type": "date",
+            "label": "Created"
+          },
+          {
+            "name": "model",
+            "type": "text",
+            "label": "Model"
+          },
+          {
+            "name": "choices",
+            "spec": [
+              {
+                "name": "text",
+                "type": "text",
+                "label": "Text"
+              },
+              {
+                "name": "index",
+                "type": "number",
+                "label": "Index"
+              },
+              {
+                "name": "logprobs",
+                "type": "text",
+                "label": "Log Probs"
+              },
+              {
+                "name": "finish_reason",
+                "type": "text",
+                "label": "Finish Reason"
+              },
+              {
+                "name": "message",
+                "spec": [
+                  {
+                    "name": "role",
+                    "type": "text",
+                    "label": "Role"
+                  },
+                  {
+                    "name": "content",
+                    "type": "text",
+                    "label": "Content"
+                  },
+                  {
+                    "name": "tool_calls",
+                    "spec": [
+                      {
+                        "name": "id",
+                        "type": "text",
+                        "label": "ID"
+                      },
+                      {
+                        "name": "type",
+                        "type": "text",
+                        "label": "Type"
+                      },
+                      {
+                        "name": "function",
+                        "spec": [
+                          {
+                            "name": "name",
+                            "type": "text",
+                            "label": "Name"
+                          },
+                          {
+                            "name": "arguments",
+                            "type": "text",
+                            "label": "Arguments"
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "Function"
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Tool Calls"
+                  },
+                  {
+                    "name": "refusal",
+                    "type": "text",
+                    "label": "Refusal"
+                  },
+                  {
+                    "name": "annotations",
+                    "spec": [
+                      {
+                        "name": "type",
+                        "type": "text",
+                        "label": "Type"
+                      },
+                      {
+                        "name": "url_citation",
+                        "spec": [
+                          {
+                            "name": "end_index",
+                            "type": "number",
+                            "label": "End Index"
+                          },
+                          {
+                            "name": "start_index",
+                            "type": "number",
+                            "label": "Start Index"
+                          },
+                          {
+                            "name": "title",
+                            "type": "text",
+                            "label": "Title"
+                          },
+                          {
+                            "name": "url",
+                            "type": "text",
+                            "label": "URL"
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "URL Citation"
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Annotations"
+                  }
+                ],
+                "type": "collection",
+                "label": "Message"
+              }
+            ],
+            "type": "array",
+            "label": "Choices"
+          },
+          {
+            "name": "usage",
+            "spec": [
+              {
+                "name": "prompt_tokens",
+                "type": "number",
+                "label": "Prompt Tokens"
+              },
+              {
+                "name": "completion_tokens",
+                "type": "text",
+                "label": "Completion Tokens"
+              },
+              {
+                "name": "total_tokens",
+                "type": "number",
+                "label": "Total Tokens"
+              },
+              {
+                "name": "prompt_tokens_details",
+                "spec": [
+                  {
+                    "name": "cached_tokens",
+                    "type": "uinteger",
+                    "label": "Cached Tokens"
+                  },
+                  {
+                    "name": "cache_write_tokens",
+                    "type": "uinteger",
+                    "label": "Cache Write Tokens"
+                  },
+                  {
+                    "name": "text_tokens",
+                    "type": "uinteger",
+                    "label": "Text Tokens"
+                  },
+                  {
+                    "name": "image_tokens",
+                    "type": "uinteger",
+                    "label": "Image Tokens"
+                  },
+                  {
+                    "name": "audio_tokens",
+                    "type": "uinteger",
+                    "label": "Audio Tokens"
+                  }
+                ],
+                "type": "collection",
+                "label": "Prompt Tokens Details"
+              },
+              {
+                "name": "completion_tokens_details",
+                "spec": [
+                  {
+                    "name": "reasoning_tokens",
+                    "type": "uinteger",
+                    "label": "Reasoning Tokens"
+                  },
+                  {
+                    "name": "text_tokens",
+                    "type": "uinteger",
+                    "label": "Text Tokens"
+                  },
+                  {
+                    "name": "audio_tokens",
+                    "type": "uinteger",
+                    "label": "Audio Tokens"
+                  },
+                  {
+                    "name": "accepted_prediction_tokens",
+                    "type": "uinteger",
+                    "label": "Accepted Prediction Tokens"
+                  },
+                  {
+                    "name": "rejected_prediction_tokens",
+                    "type": "uinteger",
+                    "label": "Rejected Prediction Tokens"
+                  }
+                ],
+                "type": "collection",
+                "label": "Completion Tokens Details"
+              }
+            ],
+            "type": "collection",
+            "label": "Usage"
+          },
+          {
+            "name": "service_tier",
+            "type": "text",
+            "label": "Service Tier"
+          },
+          {
+            "name": "system_fingerprint",
+            "type": "text",
+            "label": "System Fingerprint"
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "json": "{{7.result}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1722,
+          "y": -11
+        },
+        "restore": {},
+        "parameters": [
+          {
+            "name": "type",
+            "type": "udt",
+            "label": "Data structure"
+          }
+        ],
+        "expect": [
+          {
+            "name": "json",
+            "type": "text",
+            "label": "JSON string",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {},
+      "mapper": {
+        "mode": "select",
+        "insertUnformatted": false,
+        "valueInputOption": "USER_ENTERED",
+        "insertDataOption": "INSERT_ROWS",
+        "from": "drive",
+        "spreadsheetId": "YOUR_GOOGLE_SHEET_ID",
+        "sheetId": "Sheet1",
+        "includesHeaders": true,
+        "useColumnHeaders": false,
+        "values": {
+          "0": "{{6.name}}",
+          "1": "{{6.email}}",
+          "2": "{{6.phone}}",
+          "3": "{{6.portfolio_url}}",
+          "4": "{{6.current_title}}",
+          "5": "{{6.position_applied}}",
+          "6": "{{9.score}}",
+          "7": "{{9.technical_match}}",
+          "8": "{{9.experience_match}}",
+          "9": "{{9.soft_skills_match}}",
+          "10": "{{9.concerns}}",
+          "11": "{{9.strengths}}",
+          "12": "{{9.summary}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 2022,
+          "y": -11
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "mode": {
+              "label": "Search by path"
+            },
+            "insertUnformatted": {
+              "mode": "chose"
+            },
+            "valueInputOption": {
+              "mode": "chose",
+              "label": "User entered"
+            },
+            "insertDataOption": {
+              "mode": "chose",
+              "label": "Insert rows"
+            },
+            "from": {
+              "label": "My Drive"
+            },
+            "spreadsheetId": {
+              "path": [
+                "CV"
+              ]
+            },
+            "sheetId": {
+              "label": "Sheet1"
+            },
+            "includesHeaders": {
+              "label": "Yes"
+            },
+            "useColumnHeaders": {
+              "label": "No"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "mode",
+            "type": "select",
+            "label": "Search Method",
+            "required": true,
+            "validate": {
+              "enum": [
+                "select",
+                "fromAll",
+                "map"
+              ]
+            }
+          },
+          {
+            "name": "insertUnformatted",
+            "type": "boolean",
+            "label": "Unformatted",
+            "required": true
+          },
+          {
+            "name": "valueInputOption",
+            "type": "select",
+            "label": "Value input option",
+            "required": true,
+            "validate": {
+              "enum": [
+                "USER_ENTERED",
+                "RAW"
+              ]
+            }
+          },
+          {
+            "name": "insertDataOption",
+            "type": "select",
+            "label": "Insert data option",
+            "validate": {
+              "enum": [
+                "INSERT_ROWS",
+                "OVERWRITE"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "type": "select",
+            "label": "Drive",
+            "required": true,
+            "validate": {
+              "enum": [
+                "drive",
+                "share",
+                "team"
+              ]
+            }
+          },
+          {
+            "name": "spreadsheetId",
+            "type": "file",
+            "label": "Spreadsheet Name",
+            "required": true
+          },
+          {
+            "name": "sheetId",
+            "type": "select",
+            "label": "Sheet Name",
+            "required": true
+          },
+          {
+            "name": "includesHeaders",
+            "type": "select",
+            "label": "Table contains headers",
+            "required": true,
+            "validate": {
+              "enum": [
+                true,
+                false
+              ]
+            }
+          },
+          {
+            "name": "useColumnHeaders",
+            "type": "select",
+            "label": "Use column headers as IDs of the columns",
+            "required": true,
+            "validate": {
+              "enum": [
+                true,
+                false
+              ]
+            }
+          },
+          {
+            "name": "values",
+            "type": "collection",
+            "label": "Values in columns",
+            "metadata": [
+              [
+                [
+                  "Full name",
+                  "email",
+                  "phone number",
+                  "portfolio url",
+                  "current title",
+                  "position applied",
+                  "score",
+                  "technical matches",
+                  "expirience matches",
+                  "soft skills",
+                  "concerns",
+                  "strenght",
+                  "summury"
+                ]
+              ]
+            ],
+            "spec": [
+              {
+                "name": "0",
+                "type": "text",
+                "label": "Full name (A)"
+              },
+              {
+                "name": "1",
+                "type": "text",
+                "label": "email (B)"
+              },
+              {
+                "name": "2",
+                "type": "text",
+                "label": "phone number (C)"
+              },
+              {
+                "name": "3",
+                "type": "text",
+                "label": "portfolio url (D)"
+              },
+              {
+                "name": "4",
+                "type": "text",
+                "label": "current title (E)"
+              },
+              {
+                "name": "5",
+                "type": "text",
+                "label": "position applied (F)"
+              },
+              {
+                "name": "6",
+                "type": "text",
+                "label": "score (G)"
+              },
+              {
+                "name": "7",
+                "type": "text",
+                "label": "technical matches (H)"
+              },
+              {
+                "name": "8",
+                "type": "text",
+                "label": "expirience matches (I)"
+              },
+              {
+                "name": "9",
+                "type": "text",
+                "label": "soft skills (J)"
+              },
+              {
+                "name": "10",
+                "type": "text",
+                "label": "concerns (K)"
+              },
+              {
+                "name": "11",
+                "type": "text",
+                "label": "strenght (L)"
+              },
+              {
+                "name": "12",
+                "type": "text",
+                "label": "summury (M)"
+              },
+              {
+                "name": "13",
+                "type": "text",
+                "label": "(N)"
+              },
+              {
+                "name": "14",
+                "type": "text",
+                "label": "(O)"
+              },
+              {
+                "name": "15",
+                "type": "text",
+                "label": "(P)"
+              },
+              {
+                "name": "16",
+                "type": "text",
+                "label": "(Q)"
+              },
+              {
+                "name": "17",
+                "type": "text",
+                "label": "(R)"
+              },
+              {
+                "name": "18",
+                "type": "text",
+                "label": "(S)"
+              },
+              {
+                "name": "19",
+                "type": "text",
+                "label": "(T)"
+              },
+              {
+                "name": "20",
+                "type": "text",
+                "label": "(U)"
+              },
+              {
+                "name": "21",
+                "type": "text",
+                "label": "(V)"
+              },
+              {
+                "name": "22",
+                "type": "text",
+                "label": "(W)"
+              },
+              {
+                "name": "23",
+                "type": "text",
+                "label": "(X)"
+              },
+              {
+                "name": "24",
+                "type": "text",
+                "label": "(Y)"
+              },
+              {
+                "name": "25",
+                "type": "text",
+                "label": "(Z)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "module": "builtin:BasicIfElse",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 2322,
+          "y": -11
+        }
+      },
+      "branches": [
+        {
+          "merge": false,
+          "label": "Not fit",
+          "type": "condition",
+          "flow": [
+            {
+              "id": 13,
+              "module": "google-email:sendAnEmail",
+              "version": 4,
+              "parameters": {},
+              "mapper": {
+                "to": [
+                  "{{2.fromEmail}}"
+                ],
+                "subject": "Thank you for your application",
+                "bodyType": "collection",
+                "contents": [
+                  {
+                    "text": "Dear {{6.name}}, \r\n\r\nThank you for your application for the position of Information Analyst. \r\n\r\nThe Hiring Manager for the position will review each application received and decide which candidates will move forward in the selection process.\r\n\r\nWe will let you know the outcome of your application as soon as possible. If you're selected, you may be invited to an interview and/or any assessments that form part of the selection process. Our process can involve a range of steps including telephone interviews, standard interviews, presentations and more. \r\n\r\nThank you again for your application, we'll be in contact with you again soon.\r\n\r\nKind Regards,",
+                    "image": {}
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2622,
+                  "y": -311
+                },
+                "restore": {
+                  "parameters": {},
+                  "expect": {
+                    "to": {
+                      "mode": "chose",
+                      "items": [
+                        null
+                      ]
+                    },
+                    "bodyType": {
+                      "label": "Collection of contents (text, images, etc.)"
+                    },
+                    "attachments": {
+                      "mode": "chose"
+                    },
+                    "from": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    },
+                    "cc": {
+                      "mode": "chose"
+                    },
+                    "bcc": {
+                      "mode": "chose"
+                    },
+                    "emailHeaders": {
+                      "mode": "chose"
+                    },
+                    "contents": {
+                      "mode": "chose",
+                      "items": [
+                        null
+                      ]
+                    },
+                    "signature": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    }
+                  }
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:google-email",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ],
+                "expect": [
+                  {
+                    "name": "to",
+                    "type": "array",
+                    "label": "To",
+                    "required": true,
+                    "spec": {
+                      "type": "email",
+                      "label": "Recipient email address",
+                      "required": true,
+                      "validate": true,
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "subject",
+                    "type": "text",
+                    "label": "Subject"
+                  },
+                  {
+                    "name": "bodyType",
+                    "type": "select",
+                    "label": "Body type",
+                    "required": true,
+                    "validate": {
+                      "enum": [
+                        "rawHtml",
+                        "collection"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "attachments",
+                    "type": "array",
+                    "label": "Attachments",
+                    "spec": {
+                      "spec": [
+                        {
+                          "name": "filename",
+                          "type": "filename",
+                          "label": "File name",
+                          "required": true,
+                          "semantic": "file:name"
+                        },
+                        {
+                          "name": "data",
+                          "type": "buffer",
+                          "label": "Data",
+                          "required": true,
+                          "semantic": "file:data"
+                        }
+                      ],
+                      "type": "collection",
+                      "label": "Attachment",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "from",
+                    "type": "select",
+                    "label": "From"
+                  },
+                  {
+                    "name": "cc",
+                    "type": "array",
+                    "label": "CC recipients",
+                    "spec": {
+                      "type": "email",
+                      "label": "Recipient email address",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "bcc",
+                    "type": "array",
+                    "label": "BCC recipients",
+                    "spec": {
+                      "type": "email",
+                      "label": "Recipient email address",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "emailHeaders",
+                    "type": "array",
+                    "label": "Additional email headers",
+                    "spec": {
+                      "spec": [
+                        {
+                          "name": "key",
+                          "type": "text",
+                          "label": "Key",
+                          "required": true
+                        },
+                        {
+                          "name": "value",
+                          "type": "text",
+                          "label": "Value"
+                        }
+                      ],
+                      "type": "collection",
+                      "label": "Email header",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "contents",
+                    "type": "array",
+                    "label": "Body contents",
+                    "spec": {
+                      "spec": [
+                        {
+                          "name": "text",
+                          "type": "text",
+                          "label": "Text"
+                        },
+                        {
+                          "name": "image",
+                          "spec": [
+                            {
+                              "name": "filename",
+                              "type": "filename",
+                              "label": "File name",
+                              "semantic": "file:name"
+                            },
+                            {
+                              "name": "data",
+                              "type": "buffer",
+                              "label": "Data",
+                              "semantic": "file:data"
+                            },
+                            {
+                              "name": "width",
+                              "type": "uinteger",
+                              "label": "Width"
+                            },
+                            {
+                              "name": "height",
+                              "type": "uinteger",
+                              "label": "Height"
+                            }
+                          ],
+                          "type": "collection",
+                          "label": "Image"
+                        }
+                      ],
+                      "type": "collection",
+                      "label": "Content",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "signature",
+                    "type": "select",
+                    "label": "Signature content"
+                  }
+                ]
+              }
+            }
+          ],
+          "conditions": [
+            [
+              {
+                "a": "recommendation",
+                "o": "text:equal",
+                "b": "talent_pool"
+              }
+            ]
+          ]
+        },
+        {
+          "merge": false,
+          "disabled": false,
+          "label": "",
+          "type": "else",
+          "flow": [
+            {
+              "id": 12,
+              "module": "google-email:sendAnEmail",
+              "version": 4,
+              "parameters": {},
+              "filter": {
+                "name": "Fit"
+              },
+              "mapper": {
+                "to": [
+                  "{{2.fromEmail}}"
+                ],
+                "subject": "Thank you for your application - book interview date",
+                "bodyType": "collection",
+                "contents": [
+                  {
+                    "text": "Dear {{2.fromName}},\r\n\r\nRe: [Job title] (ref: [reference])\r\n\r\nThank you for submitting an application for the above job vacancy.\r\n\r\nWe are pleased to inform you that we would like to invite you to an interview on [interview dates].\r\n\r\nPlease click the below link to choose a suitable interview slot. Interview time slots will be allocated on a first come first serve basis. \r\n\r\nYou must book your interview slot, interview slots are allocated on a first-come first-served basis. Please use the following link to book your interview",
+                    "image": {}
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2622,
+                  "y": 289
+                },
+                "restore": {
+                  "parameters": {},
+                  "expect": {
+                    "to": {
+                      "mode": "chose",
+                      "items": [
+                        null
+                      ]
+                    },
+                    "bodyType": {
+                      "label": "Collection of contents (text, images, etc.)"
+                    },
+                    "attachments": {
+                      "mode": "chose"
+                    },
+                    "from": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    },
+                    "cc": {
+                      "mode": "chose"
+                    },
+                    "bcc": {
+                      "mode": "chose"
+                    },
+                    "emailHeaders": {
+                      "mode": "chose"
+                    },
+                    "contents": {
+                      "mode": "chose",
+                      "items": [
+                        null
+                      ]
+                    },
+                    "signature": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    }
+                  }
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:google-email",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ],
+                "expect": [
+                  {
+                    "name": "to",
+                    "type": "array",
+                    "label": "To",
+                    "required": true,
+                    "spec": {
+                      "type": "email",
+                      "label": "Recipient email address",
+                      "required": true,
+                      "validate": true,
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "subject",
+                    "type": "text",
+                    "label": "Subject"
+                  },
+                  {
+                    "name": "bodyType",
+                    "type": "select",
+                    "label": "Body type",
+                    "required": true,
+                    "validate": {
+                      "enum": [
+                        "rawHtml",
+                        "collection"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "attachments",
+                    "type": "array",
+                    "label": "Attachments",
+                    "spec": {
+                      "spec": [
+                        {
+                          "name": "filename",
+                          "type": "filename",
+                          "label": "File name",
+                          "required": true,
+                          "semantic": "file:name"
+                        },
+                        {
+                          "name": "data",
+                          "type": "buffer",
+                          "label": "Data",
+                          "required": true,
+                          "semantic": "file:data"
+                        }
+                      ],
+                      "type": "collection",
+                      "label": "Attachment",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "from",
+                    "type": "select",
+                    "label": "From"
+                  },
+                  {
+                    "name": "cc",
+                    "type": "array",
+                    "label": "CC recipients",
+                    "spec": {
+                      "type": "email",
+                      "label": "Recipient email address",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "bcc",
+                    "type": "array",
+                    "label": "BCC recipients",
+                    "spec": {
+                      "type": "email",
+                      "label": "Recipient email address",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "emailHeaders",
+                    "type": "array",
+                    "label": "Additional email headers",
+                    "spec": {
+                      "spec": [
+                        {
+                          "name": "key",
+                          "type": "text",
+                          "label": "Key",
+                          "required": true
+                        },
+                        {
+                          "name": "value",
+                          "type": "text",
+                          "label": "Value"
+                        }
+                      ],
+                      "type": "collection",
+                      "label": "Email header",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "contents",
+                    "type": "array",
+                    "label": "Body contents",
+                    "spec": {
+                      "spec": [
+                        {
+                          "name": "text",
+                          "type": "text",
+                          "label": "Text"
+                        },
+                        {
+                          "name": "image",
+                          "spec": [
+                            {
+                              "name": "filename",
+                              "type": "filename",
+                              "label": "File name",
+                              "semantic": "file:name"
+                            },
+                            {
+                              "name": "data",
+                              "type": "buffer",
+                              "label": "Data",
+                              "semantic": "file:data"
+                            },
+                            {
+                              "name": "width",
+                              "type": "uinteger",
+                              "label": "Width"
+                            },
+                            {
+                              "name": "height",
+                              "type": "uinteger",
+                              "label": "Height"
+                            }
+                          ],
+                          "type": "collection",
+                          "label": "Image"
+                        }
+                      ],
+                      "type": "collection",
+                      "label": "Content",
+                      "name": "value"
+                    }
+                  },
+                  {
+                    "name": "signature",
+                    "type": "select",
+                    "label": "Signature content"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com",
+    "notes": []
+  }
+}

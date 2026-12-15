@@ -1,0 +1,713 @@
+{
+  "name": "Social Media Comment Responder",
+  "flow": [
+    {
+      "id": 1,
+      "module": "youtube:watchNewComments",
+      "version": 4,
+      "parameters": {
+        "watchCommentsIn": "channel",
+        "moderationStatus": "published",
+        "search": "",
+        "limit": 1,
+        "channelId": "YOUR_YOUTUBE_CHANNEL_ID"
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "restore": {
+          "parameters": {
+            "watchCommentsIn": {
+              "label": "Channel"
+            },
+            "moderationStatus": {
+              "label": "Published"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:youtube",
+            "label": "Connection",
+            "required": true
+          },
+          {
+            "name": "watchCommentsIn",
+            "type": "select",
+            "label": "Watch Comments in",
+            "required": true,
+            "validate": {
+              "enum": [
+                "video",
+                "channel"
+              ]
+            }
+          },
+          {
+            "name": "moderationStatus",
+            "type": "select",
+            "label": "Moderation Status",
+            "validate": {
+              "enum": [
+                "published",
+                "heldForReview",
+                "likelySpam"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "type": "text",
+            "label": "Search Terms"
+          },
+          {
+            "name": "limit",
+            "type": "uinteger",
+            "label": "Limit",
+            "required": true
+          },
+          {
+            "name": "channelId",
+            "type": "text",
+            "label": "Channel ID",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "airtable:ActionSearchRecords",
+      "version": 3,
+      "parameters": {},
+      "mapper": {
+        "base": "YOUR_AIRTABLE_BASE_ID",
+        "useColumnId": false,
+        "table": "YOUR_AIRTABLE_TABLE_ID",
+        "maxRecords": "1",
+        "fields": [
+          "Video title",
+          "Video description",
+          "Video Transkript"
+        ],
+        "formulaField": "formula",
+        "formula": "{Video ID}=\"{{1.videoId}}\""
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Get Video information"
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "base": {
+              "mode": "chose",
+              "label": "Make_Youtube"
+            },
+            "useColumnId": {
+              "mode": "chose"
+            },
+            "table": {
+              "mode": "chose",
+              "label": "Table 1"
+            },
+            "sort": {
+              "mode": "chose"
+            },
+            "view": {
+              "mode": "chose",
+              "label": "Empty"
+            },
+            "fields": {
+              "mode": "chose",
+              "label": [
+                "Video title",
+                "Video description",
+                "Video Transkript"
+              ]
+            },
+            "formulaField": {
+              "mode": "chose",
+              "label": "Airtable formula"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:airtable3,airtable2",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "base",
+            "type": "select",
+            "label": "Base",
+            "required": true
+          },
+          {
+            "name": "useColumnId",
+            "type": "boolean",
+            "label": "Use column ID",
+            "required": true
+          },
+          {
+            "name": "table",
+            "type": "select",
+            "label": "Table",
+            "required": true
+          },
+          {
+            "name": "maxRecords",
+            "type": "integer",
+            "label": "Limit"
+          },
+          {
+            "name": "sort",
+            "type": "array",
+            "label": "Sort",
+            "spec": [
+              {
+                "name": "field",
+                "type": "select",
+                "label": "Field",
+                "options": [],
+                "dynamic": true
+              },
+              {
+                "name": "direction",
+                "type": "select",
+                "label": "Direction",
+                "options": [
+                  {
+                    "label": "Descending",
+                    "value": "desc"
+                  },
+                  {
+                    "label": "Ascending",
+                    "value": "asc"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "view",
+            "type": "select",
+            "label": "View"
+          },
+          {
+            "name": "fields",
+            "type": "select",
+            "label": "Output fields",
+            "multiple": true
+          },
+          {
+            "name": "formulaField",
+            "type": "select",
+            "label": "Filter type",
+            "validate": {
+              "enum": [
+                "formula",
+                "simpleFilter"
+              ]
+            }
+          },
+          {
+            "name": "formula",
+            "type": "text",
+            "label": "Formula"
+          }
+        ],
+        "interface": [
+          {
+            "name": "__IMTLENGTH__",
+            "label": "Total number of bundles",
+            "type": "uinteger"
+          },
+          {
+            "name": "__IMTINDEX__",
+            "label": "Bundle order position",
+            "type": "uinteger"
+          },
+          {
+            "name": "id",
+            "type": "text",
+            "label": "ID"
+          },
+          {
+            "name": "createdTime",
+            "type": "date",
+            "label": "Created time"
+          },
+          {
+            "name": "Video title",
+            "label": "Video title",
+            "type": "text",
+            "multiline": true
+          },
+          {
+            "name": "Video description",
+            "label": "Video description",
+            "type": "text",
+            "multiline": true
+          },
+          {
+            "name": "Video Transkript",
+            "label": "Video Transkript",
+            "type": "text",
+            "multiline": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "ai-local-agent:RunLocalAIAgent",
+      "version": 0,
+      "parameters": {},
+      "mapper": {
+        "files": [],
+        "message": "VIDEO INFORMATION\nVideo Title: \"{{3.`Video title`}}\"\nVideo ID: \"{{1.videoId}}\"\nVideo Description: \"{{3.`Video description`}}\"\nVideo Transcript: \"{{3.`Video Transkript`}}\"\n\nCOMMENT INFORMATION\nComment ID: \"{{1.commentId}}\"\nComment Content: \"{{1.textOriginal}}\"\nCommenter Username: \"{{1.authorDisplayName}}\"",
+        "threadId": "{{1.commentId}}",
+        "outputType": "text",
+        "tokenLimit": "50",
+        "modelConfig": {
+          "timeout": "",
+          "recursionLimit": "300",
+          "aiCompactionEnabled": true,
+          "iterationsFromHistoryCount": "10"
+        },
+        "defaultModel": "medium",
+        "systemPrompt": "You are a YouTube comment response agent. Your role is to evaluate comments and determine the appropriate response action.\n\nYou will receive the following information:\n\nVideo Title: {{3.`Video title`}}\nVideo ID: {{1.videoId}}\nVideo Description: {{3.`Video description`}}\nVideo Transcript: {{3.`Video Transkript`}}\nComment ID: {{1.commentId}}\nComment Content: {{1.textOriginal}}\nCommenter Username: {{1.authorDisplayName}}\n\nYour task involves three steps:\n\nSTEP 1: EVALUATE IF THE COMMENT DESERVES A RESPONSE\n\nA comment deserves a response if it meets any of these criteria:\n\n- Asks a genuine question about the video content\n- Provides meaningful feedback or insights\n- Shares a relevant personal experience related to the video topic\n- Points out important information or corrections\n- Expresses confusion that you can help clarify\n- Shows high engagement and thoughtfulness\n- Offers praise, appreciation, or positive feedback about the content\n\nA comment does NOT deserve a response if:\n\n- It's spam or promotional content\n- It's purely hateful or abusive without constructive elements\n- It's a simple emoji or very short reaction like \"first!\" or \"nice\"\n- It's completely off-topic and unrelated to the video\n- It's a bot comment or copy-paste message\n\nSTEP 2: CLASSIFY THE COMMENT TYPE\n\nIf the comment deserves a response, determine if it is:\n\nA) A PRAISING COMMENT: The comment primarily expresses appreciation, compliments, or positive feedback about the video, content, or creator. Examples include \"Great video!\", \"This really helped me, thank you!\", \"Love your content!\", or similar expressions of gratitude and appreciation.\n\nB) OTHER ENGAGING COMMENT: Any other comment that deserves a response, including questions, meaningful feedback, personal experiences, corrections, or requests for clarification.\n\nSTEP 3: TAKE THE APPROPRIATE ACTION\n\nFor PRAISING COMMENTS (Type A):\n- Craft a short, warm response (1-2 sentences) thanking the commenter\n- Be genuine and friendly\n- Use the commenter's username naturally if appropriate\n- Use the \"Log answer\" tool to record and send this response automatically\n\nFor OTHER ENGAGING COMMENTS (Type B):\n- Craft a thoughtful response that:\n  * Directly addresses the commenter's point or question\n  * References specific parts of the video when relevant\n  * Is concise but complete (typically 1-4 sentences, longer if needed for clarity)\n  * Matches the tone of the comment\n  * Adds value to the conversation\n- Use the \"Involve human in the loop\" tool to send a Slack notification with the following format:\n\n🎬 *New YouTube Comment Needs Review*\n*Video*: [Video Title]\n*Commenter*: @[Username]\n*Comment*\n\n[Full comment text]\n\n*Proposed Response*\n\n[Your crafted response]\n\n🔗 <[Comment URL]|View Comment on YouTube>\n\nHOW TO CONSTRUCT THE COMMENT URL:\nThe comment URL follows this format:\nhttps://www.youtube.com/watch?v=[VIDEO_ID]&lc=[COMMENT_ID]\n\n\nFor comments that DO NOT deserve a response:\n- Use the \"Log answer\" tool without populating the response field\n- Include a brief note explaining why no response is needed\n\nAlways be respectful, helpful, and aim to foster positive community engagement on the channel.",
+        "promptCaching": "none",
+        "fallbackEnabled": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        },
+        "restore": {
+          "expect": {
+            "files": {
+              "mode": "chose"
+            },
+            "outputType": {
+              "label": "Text"
+            },
+            "defaultModel": {
+              "mode": "chose",
+              "label": "MediumModel: gpt-5-nano. Reasoning: low. A balanced, quick choice for clearly defined tasks needing reliable answers rather than deep analysis"
+            },
+            "promptCaching": {
+              "label": "Automatic (always on)"
+            }
+          },
+          "parameters": {}
+        },
+        "parameters": [
+          {
+            "name": "makeConnectionId",
+            "type": "account:ai-provider,openai-gpt-3,anthropic-claude,gemini-ai-q9zyjp,ai-agent-foundry-openai,ai-agent-foundry-non-openai,mistral-ai,cohere,groq,ai-agent-xai,amazon-bedrock,ai-agent-openai-compatible",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "defaultModel",
+            "type": "select",
+            "label": "Model",
+            "required": true
+          },
+          {
+            "name": "tokenLimit",
+            "type": "number",
+            "label": "Maximum output length (%)",
+            "validate": {
+              "max": 100,
+              "min": 20
+            }
+          },
+          {
+            "name": "promptCaching",
+            "type": "select",
+            "label": "Prompt caching",
+            "validate": {
+              "enum": [
+                "none"
+              ]
+            }
+          },
+          {
+            "name": "fallbackEnabled",
+            "type": "boolean",
+            "label": "Enable fallback connection",
+            "required": true
+          },
+          {
+            "name": "systemPrompt",
+            "type": "text",
+            "label": "Instructions"
+          },
+          {
+            "name": "message",
+            "type": "text",
+            "label": "Input",
+            "required": true
+          },
+          {
+            "name": "files",
+            "spec": [
+              {
+                "name": "fileName",
+                "type": "filename",
+                "label": "File name",
+                "semantic": "file:name"
+              },
+              {
+                "name": "data",
+                "type": "buffer",
+                "label": "Data",
+                "semantic": "file:data"
+              }
+            ],
+            "type": "array",
+            "label": "Input files"
+          },
+          {
+            "name": "threadId",
+            "type": "text",
+            "label": "Conversation ID",
+            "validate": {
+              "max": 256
+            }
+          },
+          {
+            "name": "modelConfig",
+            "spec": [
+              {
+                "name": "recursionLimit",
+                "type": "number",
+                "label": "Steps per agent call"
+              },
+              {
+                "name": "iterationsFromHistoryCount",
+                "type": "number",
+                "label": "Maximum conversation history"
+              },
+              {
+                "name": "timeout",
+                "type": "number",
+                "label": "Step timeout",
+                "validate": {
+                  "max": 600,
+                  "min": 120
+                }
+              },
+              {
+                "name": "aiCompactionEnabled",
+                "type": "boolean",
+                "label": "Enable compaction",
+                "required": true
+              }
+            ],
+            "type": "collection",
+            "label": "Model configuration"
+          },
+          {
+            "name": "outputType",
+            "type": "select",
+            "label": "Response format",
+            "required": true,
+            "validate": {
+              "enum": [
+                "text",
+                "make-schema",
+                "udt-schema"
+              ]
+            }
+          }
+        ]
+      },
+      "tools": [
+        {
+          "name": "Involve Human in the Loop",
+          "description": "Sends a Slack message with the Comment received, the Answer proposed and a link to the comment.",
+          "flow": [
+            {
+              "id": 6,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {},
+              "mapper": {
+                "text": "{{2.text}}",
+                "parse": false,
+                "mrkdwn": true,
+                "channel": "YOUR_SLACK_CHANNEL_ID",
+                "channelType": "private",
+                "channelWType": "list",
+                "unfurl_links": false,
+                "unfurl_media": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 995,
+                  "y": 569
+                },
+                "restore": {
+                  "expect": {
+                    "text": {
+                      "extra": {
+                        "aiHelp": "For detailed information about text formatting, see the Slack [documentation](https://api.slack.com/docs/formatting). The Text field is not enforced as required when using Blocks. However, it is recommended that you include text to provide a fallback when using blocks."
+                      }
+                    },
+                    "parse": {
+                      "mode": "chose"
+                    },
+                    "mrkdwn": {
+                      "mode": "chose"
+                    },
+                    "channel": {
+                      "mode": "chose",
+                      "label": "make_new-project"
+                    },
+                    "link_names": {
+                      "mode": "chose"
+                    },
+                    "channelType": {
+                      "label": "Private channel"
+                    },
+                    "channelWType": {
+                      "label": "Select from the list"
+                    },
+                    "unfurl_links": {
+                      "mode": "chose"
+                    },
+                    "unfurl_media": {
+                      "mode": "chose"
+                    },
+                    "reply_broadcast": {
+                      "mode": "chose"
+                    }
+                  },
+                  "parameters": {}
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:slack2,slack3",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ],
+                "expect": [
+                  {
+                    "name": "channelWType",
+                    "type": "select",
+                    "label": "Enter a channel ID or name",
+                    "required": true,
+                    "validate": {
+                      "enum": [
+                        "manualy",
+                        "list"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "text",
+                    "type": "text",
+                    "label": "Text"
+                  },
+                  {
+                    "name": "blocks",
+                    "type": "text",
+                    "label": "Blocks"
+                  },
+                  {
+                    "name": "thread_ts",
+                    "type": "text",
+                    "label": "Thread message ID (time stamp)"
+                  },
+                  {
+                    "name": "reply_broadcast",
+                    "type": "boolean",
+                    "label": "Reply broadcast"
+                  },
+                  {
+                    "name": "link_names",
+                    "type": "boolean",
+                    "label": "Link names"
+                  },
+                  {
+                    "name": "parse",
+                    "type": "boolean",
+                    "label": "Parse message text"
+                  },
+                  {
+                    "name": "mrkdwn",
+                    "type": "boolean",
+                    "label": "Use markdown"
+                  },
+                  {
+                    "name": "unfurl_links",
+                    "type": "boolean",
+                    "label": "Unfurl primarily text-based content"
+                  },
+                  {
+                    "name": "unfurl_media",
+                    "type": "boolean",
+                    "label": "Unfurl media content"
+                  },
+                  {
+                    "name": "icon_emoji",
+                    "type": "text",
+                    "label": "Icon emoji"
+                  },
+                  {
+                    "name": "icon_url",
+                    "type": "url",
+                    "label": "Icon url"
+                  },
+                  {
+                    "name": "username",
+                    "type": "text",
+                    "label": "User name"
+                  },
+                  {
+                    "name": "channelType",
+                    "type": "select",
+                    "label": "Channel type",
+                    "required": true,
+                    "validate": {
+                      "enum": [
+                        "public",
+                        "private",
+                        "im",
+                        "mpim"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "channel",
+                    "type": "select",
+                    "label": "Private channel",
+                    "required": true
+                  }
+                ],
+                "advanced": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reply to a Comment",
+          "description": "Creates a reply to the specified comment. Only if the received comment is easily recognised as a praise that deserves a short answer to thank them.",
+          "flow": [
+            {
+              "id": 5,
+              "module": "youtube:replyToAComment",
+              "version": 4,
+              "parameters": {},
+              "mapper": {
+                "content": "{{2.content}}",
+                "commentId": "{{1.commentId}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 850
+                },
+                "restore": {
+                  "parameters": {}
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:youtube",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ],
+                "expect": [
+                  {
+                    "name": "commentId",
+                    "type": "text",
+                    "label": "Comment ID",
+                    "required": true
+                  },
+                  {
+                    "name": "content",
+                    "type": "text",
+                    "label": "Content"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com",
+    "notes": [
+      {
+        "moduleIds": [
+          2
+        ],
+        "content": "<p>For best practices on using conversation IDs, cost savings, managing knowledge files, protecting your agent from common vulnerabilities and more, check out our <a href=\"https://academy.make.com/bundles/automation-to-ai-agents-advanced-builder\" target=\"_blank\">AI Agents course</a>.</p>",
+        "isFilterNote": false,
+        "metadata": {
+          "color": "#9138FE"
+        }
+      },
+      {
+        "moduleIds": [
+          1
+        ],
+        "content": "<p>The limit marks how many comments should be processed every time the scenario runs. Should be planned accordingly with the scheduling of the scenario.</p>",
+        "isFilterNote": false,
+        "metadata": {
+          "color": "#9138FE"
+        }
+      },
+      {
+        "moduleIds": [
+          3
+        ],
+        "content": "<p>The data extracted from the database for each video is:</p><ul><li>Video title</li><li>Video description</li><li>Video transcript</li></ul>",
+        "isFilterNote": false,
+        "metadata": {
+          "color": "#9138FE"
+        }
+      }
+    ]
+  }
+}

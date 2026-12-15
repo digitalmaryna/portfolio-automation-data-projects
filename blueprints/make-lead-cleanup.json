@@ -1,0 +1,525 @@
+{
+  "name": "Tidy up new leads",
+  "flow": [
+    {
+      "id": 1,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {
+        "type": ""
+      },
+      "mapper": {
+        "json": "{\n  \"exportedAt\": \"27.10.2026\",\n  \"leads\": [\n    {\n      \"name\": \"  іван ПЕТРЕНКО \",\n      \"email\": \" Ivan.Petrenko@EXAMPLE.com\",\n      \"phone\": \"+38 (050) 123-45-67\",\n      \"source\": \"insta\",\n      \"interest\": \"Make\"\n    },\n    {\n      \"name\": \"olena shevchenko\",\n      \"email\": \"olena.sh@example.net \",\n      \"phone\": \"0671112233\",\n      \"source\": \"Сайт\",\n      \"interest\": \"n8n\"\n    },\n    {\n      \"name\": \"МАРІЯ КОВАЛЬ\",\n      \"email\": \"\",\n      \"phone\": \"380931234567\",\n      \"source\": \"telegram\",\n      \"interest\": \"AI-агенти\"\n    },\n    {\n      \"name\": \"andrii melnyk\",\n      \"email\": \"ANDRII@EXAMPLE.UA\",\n      \"phone\": \"93-123-45\",\n      \"source\": \"IG\",\n      \"interest\": \"Make\"\n    },\n    {\n      \"name\": \"Сергій бондар\",\n      \"email\": \"s.bondar@example.com \",\n      \"phone\": \"(063) 555 44 33\",\n      \"source\": \"website\",\n      \"interest\": \"AI-агенти\"\n    },\n    {\n      \"name\": \" оксана лисенко\",\n      \"email\": \"\",\n      \"phone\": \"\",\n      \"source\": \"tg\",\n      \"interest\": \"n8n\"\n    }\n  ]\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "1. Вивантаження лідів із CRM"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.leads}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "2. Iterator: ліди"
+        },
+        "restore": {
+          "expect": {
+            "array": {
+              "mode": "edit"
+            }
+          }
+        },
+        "expect": [
+          {
+            "mode": "edit",
+            "name": "array",
+            "spec": [],
+            "type": "array",
+            "label": "Array"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "name",
+            "value": "{{startcase(trim(2.name))}}"
+          },
+          {
+            "name": "email",
+            "value": "{{ifempty(lower(trim(2.email)); \"no email\")}}"
+          },
+          {
+            "name": "phoneDigits",
+            "value": "{{replace(2.phone; \"/[^0-9]/g\"; emptystring)}}"
+          },
+          {
+            "name": "source",
+            "value": "{{switch(lower(trim(2.source)); \"insta\"; \"Instagram\"; \"ig\"; \"Instagram\"; \"instagram\"; \"Instagram\"; \"сайт\"; \"Сайт\"; \"website\"; \"Сайт\"; \"telegram\"; \"Telegram\"; \"tg\"; \"Telegram\"; \"Інше\")}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "3. Нормалізація полів"
+        },
+        "restore": {
+          "expect": {
+            "variables": {
+              "items": [
+                null,
+                null,
+                null,
+                null
+              ]
+            }
+          }
+        },
+        "expect": [
+          {
+            "name": "variables",
+            "type": "array",
+            "label": "Variables",
+            "validate": {
+              "unique": {
+                "by": "name"
+              },
+              "minItems": 1
+            },
+            "spec": {
+              "type": "collection",
+              "label": "Variable",
+              "spec": [
+                {
+                  "name": "name",
+                  "label": "Variable name",
+                  "type": "text",
+                  "required": true
+                },
+                {
+                  "name": "value",
+                  "label": "Variable value",
+                  "type": "any"
+                }
+              ],
+              "name": "value"
+            }
+          }
+        ],
+        "interface": [
+          {
+            "name": "name",
+            "label": "name",
+            "type": "any"
+          },
+          {
+            "name": "email",
+            "label": "email",
+            "type": "any"
+          },
+          {
+            "name": "phoneDigits",
+            "label": "phoneDigits",
+            "type": "any"
+          },
+          {
+            "name": "source",
+            "label": "source",
+            "type": "any"
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "module": "builtin:BasicIfElse",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 845,
+          "y": -1
+        }
+      },
+      "branches": [
+        {
+          "merge": true,
+          "label": "",
+          "type": "condition",
+          "flow": [
+            {
+              "id": 13,
+              "module": "placeholder:Placeholder",
+              "metadata": {
+                "designer": {
+                  "x": 1145,
+                  "y": -451
+                }
+              }
+            }
+          ],
+          "conditions": [
+            [
+              {
+                "a": "{{3.phoneDigits}}",
+                "b": "380",
+                "o": "text:startwith"
+              }
+            ]
+          ]
+        },
+        {
+          "merge": true,
+          "label": "",
+          "type": "condition",
+          "flow": [
+            {
+              "id": 14,
+              "module": "placeholder:Placeholder",
+              "metadata": {
+                "designer": {
+                  "x": 1145,
+                  "y": -151
+                }
+              }
+            }
+          ],
+          "conditions": [
+            [
+              {
+                "a": "{{3.phoneDigits}}",
+                "b": "0",
+                "o": "text:startwith"
+              }
+            ]
+          ]
+        },
+        {
+          "merge": true,
+          "disabled": false,
+          "label": "",
+          "type": "else",
+          "flow": [
+            {
+              "id": 12,
+              "module": "placeholder:Placeholder",
+              "filter": null,
+              "metadata": {
+                "designer": {
+                  "x": 1145,
+                  "y": 449
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "module": "builtin:BasicMerge",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 1366,
+          "y": -6
+        }
+      },
+      "outputs": [
+        {
+          "name": "Phone number",
+          "mappings": [
+            "+{{3.phoneDigits}}",
+            "+38{{3.phoneDigits}}",
+            "no phone number"
+          ]
+        }
+      ],
+      "filters": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": 4,
+      "module": "util:TextAggregator",
+      "version": 1,
+      "parameters": {
+        "rowSeparator": "\n",
+        "feeder": 2
+      },
+      "filter": {
+        "name": "Check email phone",
+        "conditions": [
+          [
+            {
+              "a": "{{3.email}}",
+              "o": "text:notequal",
+              "b": "no email"
+            }
+          ],
+          [
+            {
+              "a": "{{15.`Phone number`}}",
+              "o": "text:notequal",
+              "b": "no phone number"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "value": "{{3.name}} | {{3.email}} | {{15.`Phone number`}} | {{3.source}} | {{2.interest}} <br>"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1724,
+          "y": 1,
+          "name": "4. Звіт: рядки для листа"
+        },
+        "restore": {
+          "parameters": {
+            "rowSeparator": {
+              "label": "New row"
+            }
+          },
+          "extra": {
+            "feeder": {
+              "label": "2. Iterator: ліди [2]"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "rowSeparator",
+            "type": "select",
+            "label": "Row separator",
+            "validate": {
+              "enum": [
+                "\n",
+                "\t",
+                "other"
+              ]
+            }
+          }
+        ],
+        "expect": [
+          {
+            "name": "value",
+            "type": "text",
+            "label": "Text"
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "module": "google-email:sendAnEmail",
+      "version": 4,
+      "parameters": {},
+      "mapper": {
+        "to": [
+          "you@example.com"
+        ],
+        "subject": "New leads",
+        "bodyType": "rawHtml",
+        "content": "Normalized lead's list <br>{{4.text}}</p>"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2024,
+          "y": 1
+        },
+        "restore": {
+          "parameters": {},
+          "expect": {
+            "to": {
+              "mode": "chose",
+              "items": [
+                null
+              ]
+            },
+            "bodyType": {
+              "label": "Raw HTML"
+            },
+            "attachments": {
+              "mode": "chose"
+            },
+            "from": {
+              "mode": "chose"
+            },
+            "cc": {
+              "mode": "chose"
+            },
+            "bcc": {
+              "mode": "chose"
+            },
+            "emailHeaders": {
+              "mode": "chose"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google-email",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "to",
+            "type": "array",
+            "label": "To",
+            "required": true,
+            "spec": {
+              "type": "email",
+              "label": "Recipient email address",
+              "required": true,
+              "validate": true,
+              "name": "value"
+            }
+          },
+          {
+            "name": "subject",
+            "type": "text",
+            "label": "Subject"
+          },
+          {
+            "name": "bodyType",
+            "type": "select",
+            "label": "Body type",
+            "required": true,
+            "validate": {
+              "enum": [
+                "rawHtml",
+                "collection"
+              ]
+            }
+          },
+          {
+            "name": "attachments",
+            "type": "array",
+            "label": "Attachments",
+            "spec": {
+              "spec": [
+                {
+                  "name": "filename",
+                  "type": "filename",
+                  "label": "File name",
+                  "required": true,
+                  "semantic": "file:name"
+                },
+                {
+                  "name": "data",
+                  "type": "buffer",
+                  "label": "Data",
+                  "required": true,
+                  "semantic": "file:data"
+                }
+              ],
+              "type": "collection",
+              "label": "Attachment",
+              "name": "value"
+            }
+          },
+          {
+            "name": "from",
+            "type": "select",
+            "label": "From"
+          },
+          {
+            "name": "cc",
+            "type": "array",
+            "label": "CC recipients",
+            "spec": {
+              "type": "email",
+              "label": "Recipient email address",
+              "name": "value"
+            }
+          },
+          {
+            "name": "bcc",
+            "type": "array",
+            "label": "BCC recipients",
+            "spec": {
+              "type": "email",
+              "label": "Recipient email address",
+              "name": "value"
+            }
+          },
+          {
+            "name": "emailHeaders",
+            "type": "array",
+            "label": "Additional email headers",
+            "spec": {
+              "spec": [
+                {
+                  "name": "key",
+                  "type": "text",
+                  "label": "Key",
+                  "required": true
+                },
+                {
+                  "name": "value",
+                  "type": "text",
+                  "label": "Value"
+                }
+              ],
+              "type": "collection",
+              "label": "Email header",
+              "name": "value"
+            }
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "label": "Content"
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com",
+    "notes": []
+  }
+}
